@@ -31,9 +31,9 @@ export function makeItem(overrides = {}) {
     stars_7d_delta: 35,
     forks: 10,
     launched_at: '2027-01-10T00:00:00Z',
-    discussion_repo: 'superMC5657/z-store-launchpad',
+    discussion_repo: 'superMC5657/yezi-launchpad',
     discussion_number: 1,
-    discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/1',
+    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/1',
     discussion_comments_count: 3,
     discussion_upvotes: 9,
     ...overrides,
@@ -44,7 +44,7 @@ function manifest(items, pinned = []) {
   return {
     version: 1,
     generated_at: '2027-01-15T00:00:00Z',
-    discussions_repo: 'superMC5657/z-store-launchpad',
+    discussions_repo: 'superMC5657/yezi-launchpad',
     pinned,
     items,
   };
@@ -60,7 +60,7 @@ const codeberg = makeItem({
   forge_host: 'codeberg.org',
   license: 'MPL-2.0',
   discussion_number: 2,
-  discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/2',
+  discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/2',
 });
 const selfHosted = makeItem({
   id: 'gitea:git.example.org/team/tool',
@@ -69,7 +69,7 @@ const selfHosted = makeItem({
   forge: 'gitea',
   forge_host: 'git.example.org',
   discussion_number: 3,
-  discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/3',
+  discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/3',
 });
 
 test('合法清单（含置顶与多托管源）通过', () => {

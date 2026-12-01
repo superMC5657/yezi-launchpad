@@ -40,7 +40,7 @@ export function discussionBody(item) {
     `- 支持平台 / Platforms: ${item.platforms.join(', ')}`,
     `- 协议 / License: ${item.license}`,
     `- 源仓库 / Repository: https://${item.forge_host}/${item.owner}/${item.repo}`,
-    `- 在 ZStore 中打开 / Open in ZStore: \`zstore://launchpad/${item.id}\``,
+    `- 在 YeZi 中打开 / Open in YeZi: \`yezi://launchpad/${item.id}\``,
     '',
     '欢迎 +1 顶帖并留下你的使用反馈！ / Upvote and share your feedback!',
   ].join('\n');

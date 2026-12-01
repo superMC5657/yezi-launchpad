@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 幂等创建 Issue 模板用到的两个标签，并打印需要在网页上完成的设置。
-# 用法：GH_REPO=superMC5657/z-store-launchpad scripts/bootstrap-repo.sh
+# 用法：GH_REPO=superMC5657/yezi-launchpad scripts/bootstrap-repo.sh
 set -euo pipefail
 
-REPO="${GH_REPO:-superMC5657/z-store-launchpad}"
+REPO="${GH_REPO:-superMC5657/yezi-launchpad}"
 
 gh label create launchpad-submission --repo "$REPO" --color 5319e7 --description "提交或更新作品" --force >/dev/null
 gh label create launchpad-delist --repo "$REPO" --color 6e7781 --description "下架或恢复作品" --force >/dev/null

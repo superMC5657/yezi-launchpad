@@ -15,7 +15,7 @@ const entry = (extra = {}) => ({
   maker: { login: 'acme', avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
   category: 'dev', category_name: '开发编程', license: 'MIT', latest_version: 'v0.4.2', platforms: ['windows'],
   launched_at: '2027-01-01T00:00:00Z',
-  discussion_repo: 'superMC5657/z-store-launchpad', discussion_number: 3, discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/3',
+  discussion_repo: 'superMC5657/yezi-launchpad', discussion_number: 3, discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/3',
   ...extra,
 });
 
@@ -75,7 +75,7 @@ test('按讨论帖编号找条目，只认本仓库的帖子', () => {
     fs.mkdirSync(path.join(dir, 'acme'));
     fs.writeFileSync(path.join(dir, 'acme', 'hyper-term.json'), formatJson(entry()));
     fs.writeFileSync(path.join(dir, 'acme', 'other.json'), formatJson(entry({ id: 'acme/other', repo: 'other', discussion_repo: 'acme/other', discussion_number: 9 })));
-    assert.equal(findEntryByDiscussion(dir, 3, 'supermc5657/Z-Store-Launchpad')?.data.id, 'acme/hyper-term');
+    assert.equal(findEntryByDiscussion(dir, 3, 'supermc5657/YeZi-Launchpad')?.data.id, 'acme/hyper-term');
     assert.equal(findEntryByDiscussion(dir, 9), null);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

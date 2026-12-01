@@ -65,9 +65,9 @@ test('buildManifest 编译真源、保留现有热数据、排序 pin 并通过 
     owner: 'a',
     repo: 'one',
     launched_at: '2027-01-10T00:00:00Z',
-    discussion_repo: 'superMC5657/z-store-launchpad',
+    discussion_repo: 'superMC5657/yezi-launchpad',
     discussion_number: 10,
-    discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/10',
+    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/10',
     pin: { pin_until: '2027-01-20T00:00:00Z', pin_tier: 'sponsor', pin_order: 2 },
   });
   const s2 = sourceItem({
@@ -75,9 +75,9 @@ test('buildManifest 编译真源、保留现有热数据、排序 pin 并通过 
     owner: 'b',
     repo: 'two',
     launched_at: '2027-01-12T00:00:00Z',
-    discussion_repo: 'superMC5657/z-store-launchpad',
+    discussion_repo: 'superMC5657/yezi-launchpad',
     discussion_number: 11,
-    discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/11',
+    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/11',
     pin: { pin_until: '2027-01-25T00:00:00Z', pin_tier: 'featured', pin_order: 1 },
   });
   const expired = sourceItem({
@@ -85,16 +85,16 @@ test('buildManifest 编译真源、保留现有热数据、排序 pin 并通过 
     owner: 'c',
     repo: 'old',
     launched_at: '2027-01-05T00:00:00Z',
-    discussion_repo: 'superMC5657/z-store-launchpad',
+    discussion_repo: 'superMC5657/yezi-launchpad',
     discussion_number: 12,
-    discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/12',
+    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/12',
     pin: { pin_until: '2027-01-14T00:00:00Z', pin_tier: 'sponsor', pin_order: 1 },
   });
 
   const prevManifest = {
     version: 1,
     generated_at: '2027-01-14T00:00:00Z',
-    discussions_repo: 'superMC5657/z-store-launchpad',
+    discussions_repo: 'superMC5657/yezi-launchpad',
     pinned: [],
     items: [
       { ...s1, stars: 999, stars_7d_delta: 55, discussion_upvotes: 12 },
@@ -128,9 +128,9 @@ test('loadAndValidateSources 拦截超额有效置顶，pruneExpiredPinsInSource
           sourceItem({
             id: `acme/app${i}`,
             repo: `app${i}`,
-            discussion_repo: 'superMC5657/z-store-launchpad',
+            discussion_repo: 'superMC5657/yezi-launchpad',
             discussion_number: i,
-            discussion_url: `https://github.com/superMC5657/z-store-launchpad/discussions/${i}`,
+            discussion_url: `https://github.com/superMC5657/yezi-launchpad/discussions/${i}`,
             pin: { pin_until: i <= 4 ? '2027-01-20T00:00:00Z' : '2027-01-10T00:00:00Z', pin_tier: 'sponsor', pin_order: i <= 4 ? i : 1 },
           }),
         ),
@@ -181,13 +181,13 @@ test('validateLaunchSource 校验 delisted 与 submitted_by 字段', () => {
 test('buildManifest 跳过已下架条目：不进 items、不进 pinned，source-only 字段不外泄', () => {
   const listed = sourceItem({
     id: 'a/one', owner: 'a', repo: 'one', submitted_by: 'alice',
-    discussion_repo: 'superMC5657/z-store-launchpad', discussion_number: 10,
-    discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/10',
+    discussion_repo: 'superMC5657/yezi-launchpad', discussion_number: 10,
+    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/10',
   });
   const gone = sourceItem({
     id: 'b/two', owner: 'b', repo: 'two', delisted: DELISTED,
-    discussion_repo: 'superMC5657/z-store-launchpad', discussion_number: 11,
-    discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/11',
+    discussion_repo: 'superMC5657/yezi-launchpad', discussion_number: 11,
+    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/11',
     pin: { pin_until: '2027-01-25T00:00:00Z', pin_tier: 'sponsor', pin_order: 1 },
   });
   const manifest = buildManifest({ entries: [{ data: listed }, { data: gone }], nowMs: NOW });
@@ -211,9 +211,9 @@ test('已下架条目不占置顶坑位', () => {
             id: `acme/app${i}`,
             repo: `app${i}`,
             ...(i === 5 ? { delisted: DELISTED } : {}),
-            discussion_repo: 'superMC5657/z-store-launchpad',
+            discussion_repo: 'superMC5657/yezi-launchpad',
             discussion_number: i,
-            discussion_url: `https://github.com/superMC5657/z-store-launchpad/discussions/${i}`,
+            discussion_url: `https://github.com/superMC5657/yezi-launchpad/discussions/${i}`,
             pin: { pin_until: '2027-01-20T00:00:00Z', pin_tier: 'sponsor', pin_order: i <= 4 ? i : 1 },
           }),
         ),
