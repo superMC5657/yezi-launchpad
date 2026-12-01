@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generated_at": "2026-12-04T01:06:59Z",
-  "discussions_repo": "superMC5657/z-store-launchpad",
+  "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [
     {
       "id": "supermc5657/jbgit",
@@ -42,10 +42,10 @@
       "launched_at": "2026-11-23T09:06:38Z",
       "maker_note_en": "jbgit is a terminal Git client inspired by the version control experience of IntelliJ IDEA and JetBrains IDEs.",
       "latest_release_at": "2026-11-22T12:32:14Z",
-      "discussion_repo": "superMC5657/z-store-launchpad",
+      "discussion_repo": "superMC5657/yezi-launchpad",
       "discussion_number": 3,
       "discussion_node_id": "D_kwDOV4ZaOs4AraNv",
-      "discussion_url": "https://github.com/superMC5657/z-store-launchpad/discussions/3",
+      "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/3",
       "discussion_comments_count": 0,
       "discussion_upvotes": 2
     }

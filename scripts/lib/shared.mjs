@@ -1,9 +1,9 @@
 /**
- * z-store-launchpad 共享常量与纯函数：规范标识、OSI 协议名单、分类、平台推导、
- * Issue Form 解析与时间工具。与 ZStore 客户端同口径（ADR-0010 / ADR-0018 / ADR-0029）。
+ * yezi-launchpad 共享常量与纯函数：规范标识、OSI 协议名单、分类、平台推导、
+ * Issue Form 解析与时间工具。与 YeZi 客户端同口径（ADR-0010 / ADR-0018 / ADR-0029）。
  */
 
-export const LAUNCHPAD_REPO = 'superMC5657/z-store-launchpad';
+export const LAUNCHPAD_REPO = 'superMC5657/yezi-launchpad';
 export const MANIFEST_VERSION = 1;
 export const SPOTLIGHT_MAX_SLOTS = 4;
 export const MAKER_NOTE_MAX = 140;
@@ -36,7 +36,7 @@ export const FORGE_HOSTS = {
   gitlab: 'gitlab.com',
 };
 
-/** ZStore 标准 10 类（与 z-store-catalog 同源）。 */
+/** YeZi 标准 10 类（与 yezi-catalog 同源）。 */
 export const CATEGORIES = [
   { key: 'system', name: '系统实用' },
   { key: 'network', name: '网络工具' },
@@ -51,7 +51,7 @@ export const CATEGORIES = [
 ];
 export const CATEGORY_KEYS = CATEGORIES.map((c) => c.key);
 
-/** ZStore `[license_gate]` 37 项 OSI SPDX 白名单（大写归一，与客户端 config.toml 同序同值）。 */
+/** YeZi `[license_gate]` 37 项 OSI SPDX 白名单（大写归一，与客户端 config.toml 同序同值）。 */
 export const OSI_LICENSES = [
   'MIT', 'ISC', 'APACHE-2.0', 'APACHE-1.1',
   'GPL-2.0', 'GPL-2.0-ONLY', 'GPL-2.0-OR-LATER', 'GPL-3.0', 'GPL-3.0-ONLY', 'GPL-3.0-OR-LATER',

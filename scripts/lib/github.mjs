@@ -15,7 +15,7 @@ export class GitHubError extends Error {
 function headers(token) {
   const h = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'z-store-launchpad-bot',
+    'User-Agent': 'yezi-launchpad-bot',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (token) h.Authorization = `Bearer ${token}`;

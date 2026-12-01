@@ -155,7 +155,7 @@ export function evaluateRepo(facts) {
   if (facts.archived) errors.push('仓库已归档（Archived）');
   if (facts.fork) errors.push('仓库为 Fork：请提交上游仓库或在独立仓库发行');
   if (!facts.license || facts.license === 'NOASSERTION') errors.push('未检测到开源协议（NOASSERTION）');
-  else if (!isOsiLicense(facts.license)) errors.push(`协议 ${facts.license} 不在 ZStore OSI 白名单内`);
+  else if (!isOsiLicense(facts.license)) errors.push(`协议 ${facts.license} 不在 YeZi OSI 白名单内`);
   const platforms = platformsFromAssets(facts.assets);
   if (!facts.latest_version) errors.push('未找到最新 Release');
   else if (platforms.length === 0) errors.push('最新 Release 中没有可识别的安装包构建资产');

@@ -192,7 +192,7 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
     reply: reply('⏳ 已生成 PR，等待维护者合并 / PR opened, waiting for a maintainer', [
       renderReport({ ...verified, item: next }),
       '',
-      `合并后可用：\`zstore://launchpad/${item.id}\` · \`zstore://app/${item.id}\``,
+      `合并后可用：\`yezi://launchpad/${item.id}\` · \`yezi://app/${item.id}\``,
     ]),
   };
 }

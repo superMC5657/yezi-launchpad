@@ -1,7 +1,7 @@
 {
-  "name": "z-store-launchpad",
+  "name": "yezi-launchpad",
   "version": "1.0.0",
-  "description": "Static Launchpad manifest and zero-backend launch automation for ZStore.",
+  "description": "Static Launchpad manifest and zero-backend launch automation for YeZi.",
   "private": true,
   "type": "module",
   "engines": {

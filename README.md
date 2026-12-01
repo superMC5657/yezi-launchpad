@@ -1,15 +1,15 @@
-# z-store-launchpad
+# yezi-launchpad
 
-ZStore「开源广场（Launchpad）」的数据仓：采用与 `z-store-catalog` 一致的**「单应用真源拆分 + Issue 自动建 PR + 维护者手动合并 + 合入后自动编译」**架构。客户端从 `raw.githubusercontent.com` 拉取编译后的 `launchpad.json`（失败时可经加速镜像重试一次），不依赖任何自建服务，也不做任何行为埋点。
+YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一致的**「单应用真源拆分 + Issue 自动建 PR + 维护者手动合并 + 合入后自动编译」**架构。客户端从 `raw.githubusercontent.com` 拉取编译后的 `launchpad.json`（失败时可经加速镜像重试一次），不依赖任何自建服务，也不做任何行为埋点。
 
-清单与 `z-store-catalog` 的 `catalog.json` 相互独立：广场里的作品不会自动进入精选目录，客户端也不会把它们写进目录表。
+清单与 `yezi-catalog` 的 `catalog.json` 相互独立：广场里的作品不会自动进入精选目录，客户端也不会把它们写进目录表。
 
 ## 准入门槛
 
 社区自助投稿（免费上架与开源置顶）需满足以下条件：
 
 - 公开仓库，托管在 GitHub、Codeberg、Gitea 或 GitLab，非归档、非 Fork；
-- 协议在 ZStore 37 项 OSI 白名单内（与客户端 `[license_gate]` 同源）；
+- 协议在 YeZi 37 项 OSI 白名单内（与客户端 `[license_gate]` 同源）；
 - 最新 Release 至少带一个可安装的构建资产。
 
 顶部置顶推荐（Spotlight）最多 4 个坑位，支持开源新品赞助，也接受经维护者人工审核的开发者向商业赞助与广告（由维护者单独对接，明确标注状态标签，不写入精选目录、不参与推荐权重，客户端零埋点）。开源项目置顶到期后自动撤回「最新上架」流。
@@ -63,7 +63,7 @@ ZStore「开源广场（Launchpad）」的数据仓：采用与 `z-store-catalog
 ## 初始化
 
 ```bash
-GH_REPO=superMC5657/z-store-launchpad scripts/bootstrap-repo.sh
+GH_REPO=superMC5657/yezi-launchpad scripts/bootstrap-repo.sh
 ```
 
 脚本创建 `launchpad-submission` / `launchpad-delist` 两个标签并列出网页上的剩余步骤：开启 Discussions、新建 `Launches` 分类、为 Actions 开启读写权限并允许其创建 PR。可选配置 `LAUNCHPAD_BOT_TOKEN`（PAT）：默认 token 建的 PR 不会触发 `validate.yml`，且 `main` 受保护时 `publish.yml` 需要它来推送。

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/superMC5657/z-store-launchpad/main/schema/launchpad.schema.json",
-  "title": "ZStore Launchpad manifest",
+  "$id": "https://raw.githubusercontent.com/superMC5657/yezi-launchpad/main/schema/launchpad.schema.json",
+  "title": "YeZi Launchpad manifest",
   "description": "开源广场静态清单（version 1）。跨字段不变量（id 推导、pinned 引用、OSI 协议名单）由 scripts/validate-launchpad.mjs 校验。",
   "type": "object",
   "additionalProperties": false,

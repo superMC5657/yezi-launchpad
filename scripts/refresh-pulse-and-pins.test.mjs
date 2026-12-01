@@ -14,11 +14,11 @@ import { makeItem } from './validate-launchpad.test.mjs';
 const NOW = Date.parse('2027-01-15T00:15:00Z');
 
 function base(items, pinned = []) {
-  return { version: 1, generated_at: '2027-01-01T00:00:00Z', discussions_repo: 'superMC5657/z-store-launchpad', pinned, items };
+  return { version: 1, generated_at: '2027-01-01T00:00:00Z', discussions_repo: 'superMC5657/yezi-launchpad', pinned, items };
 }
 
 test('到期置顶被撤下，条目本体与讨论编号完整保留', () => {
-  const item = makeItem({ discussion_number: 9, discussion_url: 'https://github.com/superMC5657/z-store-launchpad/discussions/9' });
+  const item = makeItem({ discussion_number: 9, discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/9' });
   const manifest = base([item], [{ id: item.id, pin_until: '2027-01-14T00:00:00Z', pin_tier: 'sponsor', pin_order: 1 }]);
   const res = refreshManifest(manifest, { version: 1, days: {} }, {}, NOW);
   assert.equal(res.manifest.pinned.length, 0);
