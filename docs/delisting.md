@@ -73,6 +73,6 @@ PR 正文带 `Closes #<N>`，merge 时自动关闭源 Issue。维护者自己要
 
 | `pin` 形态 | 含义 | 何时变化 |
 | --- | --- | --- |
-| `{ pin_days }` | 待生效：新赞助刚合并，或下架暂停中 | 在架且有坑位时，下一次发布（合并、贴摘标签、每小时定时）写入 `pin_until = now + pin_days` |
-| `{ pin_until }`，未到期 | 进行中，出现在 `launchpad.json` 的 `pinned` | 到期后每小时的发布将它删除；下架时转回 `{ pin_days }` |
+| `{ pin_days }` | 待生效：新赞助刚合并，或下架暂停中 | 在架且有坑位时，下一次发布（合并、贴摘标签、每日定时）写入 `pin_until = now + pin_days` |
+| `{ pin_until }`，未到期 | 进行中，出现在 `launchpad.json` 的 `pinned` | 到期后下一次发布（含每日定时）将它删除；下架时转回 `{ pin_days }` |
 | 无 `pin` | 普通条目 | — |
