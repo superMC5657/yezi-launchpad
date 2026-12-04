@@ -27,7 +27,7 @@ YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一
 | `scripts/build-launchpad.mjs` | 校验 `launches/`、为新条目创建 Discussion、编译 `launchpad.json` |
 | `scripts/validate-launchpad.mjs` | 产物结构与跨字段不变量校验 |
 | `scripts/discussion-label.mjs` | 讨论帖 `launchpad-delist` 标签 ↔ 条目 `delisted` 双向同步 |
-| `scripts/refresh-pulse-and-pins.mjs` | 每日刷新星数与讨论热度（到期置顶由 `build-launchpad.mjs --activate-pins` 每小时处理） |
+| `scripts/refresh-pulse-and-pins.mjs` | 每日刷新星数与讨论热度，并清理到期置顶 |
 | `scripts/lib/` | `shared.mjs`（协议 / 分类 / 平台 / 表单解析）、`github.mjs`（API）、`discussions.mjs`（讨论帖） |
 | `scripts/bootstrap-repo.sh` | 创建两个模板标签，打印需手动开启的仓库设置 |
 
@@ -45,7 +45,7 @@ YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一
 | 工作流 | 触发 | 做什么 |
 | --- | --- | --- |
 | `issue-to-pr.yml` | 带模板标签的 Issue 打开 / 编辑 / 重开 | 跑 `issue-to-pr.mjs`，推送分支、建或更新 PR，在 Issue 下维护一条回复 |
-| `publish.yml` | `launches/**` 推到 `main`；每小时；每日 UTC 00:15；手动 | 绑定讨论帖 → 置顶开始计时 / 撤下到期置顶 → 编译 `launchpad.json`（每日那次顺带刷新热度、重新启用定时防止 60 天停用）→ 推回 `main` → 对齐讨论帖下架标签 |
+| `publish.yml` | `launches/**` 推到 `main`；每日 UTC 00:15；手动 | 绑定讨论帖 → 置顶开始计时 / 撤下到期置顶 → 编译 `launchpad.json`（每日刷新热度、重新启用定时防止 60 天停用）→ 推回 `main` → 对齐讨论帖下架标签 |
 | `discussion-label.yml` | 讨论帖贴上 / 摘掉 `launchpad-delist` | 维护者操作即下架 / 体检后恢复，直接提交 `main` 并编译；非维护者的改动被还原 |
 | `validate.yml` | 所有 PR 与 `main` 推送 | 只读权限下 `npm run validate && npm test` |
 
