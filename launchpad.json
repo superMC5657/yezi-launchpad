@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-06T07:37:40Z",
+  "generated_at": "2026-12-09T11:27:36Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [
     {
@@ -36,8 +36,8 @@
         "macos",
         "linux"
       ],
-      "stars": 1,
-      "stars_7d_delta": 0,
+      "stars": 2,
+      "stars_7d_delta": 1,
       "forks": 0,
       "launched_at": "2026-11-23T09:06:38Z",
       "maker_note_en": "jbgit is a terminal Git client inspired by the version control experience of IntelliJ IDEA and JetBrains IDEs.",
