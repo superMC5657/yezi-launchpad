@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-09T11:27:36Z",
+  "generated_at": "2026-12-10T14:30:20Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [
     {
@@ -30,7 +30,7 @@
       "category": "dev",
       "category_name": "开发编程",
       "license": "Apache-2.0",
-      "latest_version": "v0.2.3",
+      "latest_version": "v0.2.4",
       "platforms": [
         "windows",
         "macos",
