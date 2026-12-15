@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-14T14:10:51Z",
+  "generated_at": "2026-12-15T19:34:19Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [
     {
@@ -30,14 +30,14 @@
       "category": "dev",
       "category_name": "开发编程",
       "license": "Apache-2.0",
-      "latest_version": "v0.2.6",
+      "latest_version": "v0.3.0",
       "platforms": [
         "windows",
         "macos",
         "linux"
       ],
-      "stars": 2,
-      "stars_7d_delta": 1,
+      "stars": 3,
+      "stars_7d_delta": 2,
       "forks": 0,
       "launched_at": "2026-11-23T09:06:38Z",
       "maker_note_en": "jbgit is a terminal Git client inspired by the version control experience of IntelliJ IDEA and JetBrains IDEs.",
@@ -46,7 +46,7 @@
       "discussion_number": 3,
       "discussion_node_id": "D_kwDOV4ZaOs4AraNv",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/3",
-      "discussion_comments_count": 2,
+      "discussion_comments_count": 3,
       "discussion_upvotes": 2
     }
   ]
