@@ -9,7 +9,7 @@
  * 3. 维护 state/stars-history.json（只在星数变化时写快照）并计算 stars_7d_delta；
  * 4. 仅在实质变化时写盘。
  *
- * 不做任何上下架：上下架只走 Issue → PR → 维护者手动合并。
+ * 不做任何自动上下架。
  *
  * 用法：node scripts/refresh-pulse-and-pins.mjs
  */
@@ -154,7 +154,6 @@ export async function fetchGithubStats(items, { token, fetchImpl }) {
   return out;
 }
 
-/** 非 GitHub 托管源统计。 */
 export async function fetchOtherForgeStats(item, { fetchImpl }) {
   if (item.forge === 'gitlab') {
     const enc = encodeURIComponent(`${item.owner}/${item.repo}`);

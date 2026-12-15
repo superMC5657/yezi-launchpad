@@ -57,7 +57,7 @@ export function findEntryByDiscussion(launchesDir, number, repo = LAUNCHPAD_REPO
 /**
  * 根据讨论帖标签决定条目的变化（不做 I/O 写入）。
  * 返回 `{ action: 'delist' | 'relist' | 'none', next?, reply?, wantLabel? }`：
- * `next` 是要写回的真源；`wantLabel` 非空表示要把标签强制改成该状态（还原无效操作）。
+ * `next` 是要写回的真源；存在 `wantLabel`（布尔值）表示要把标签强制改成该状态（还原无效操作）。
  */
 export async function handleDiscussionLabel({ entry, hasLabel, actor, authorized, token, fetchImpl = fetch, nowMs = Date.now() }) {
   const delisted = isDelisted(entry);

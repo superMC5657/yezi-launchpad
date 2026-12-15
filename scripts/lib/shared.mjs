@@ -10,7 +10,6 @@ export const MAKER_NOTE_MAX = 140;
 export const PLATFORMS = ['windows', 'macos', 'linux', 'android', 'ios'];
 export const PIN_TIERS = ['sponsor', 'featured'];
 
-/** 真源条目是否处于下架状态。 */
 export function isDelisted(entry) {
   return Boolean(entry && entry.delisted && typeof entry.delisted === 'object' && !Array.isArray(entry.delisted));
 }
@@ -79,7 +78,7 @@ export function deriveId({ forge, forge_host, owner, repo }) {
 
 const SEGMENT = /^[A-Za-z0-9_.-]+$/;
 
-/** 解析公开仓库地址 → `{ forge, forge_host, owner, repo }`；不识别返回 `null`。 */
+/** 解析 https 仓库地址 → `{ forge, forge_host, owner, repo }`；不识别返回 `null`。 */
 export function parseRepoUrl(raw) {
   let url;
   try {
@@ -116,7 +115,6 @@ export function platformsFromAssets(assetNames) {
   return PLATFORMS.filter((p) => out.has(p));
 }
 
-/** 单行折叠：去换行与连续空白。 */
 export function foldLine(text) {
   return String(text ?? '').replace(/\s+/g, ' ').trim();
 }
@@ -215,7 +213,6 @@ export function parseLinkedDiscussion(url) {
   return m ? { repo: `${m[1]}/${m[2]}`, number: Number(m[3]) } : null;
 }
 
-/** 磁盘格式：2 空格缩进 + 末尾换行。 */
 export function formatJson(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }

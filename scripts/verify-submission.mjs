@@ -44,7 +44,6 @@ export const FORM_HEADINGS = {
 
 export const LAUNCH_TIERS = ['free', 'spotlight-7d', 'spotlight-14d', 'spotlight-30d'];
 
-/** 解析投稿正文为结构化字段（自荐语折叠为单行）。 */
 export function parseSubmission(body) {
   const raw = parseIssueForm(body, FORM_HEADINGS);
   return {
@@ -92,7 +91,7 @@ function forgeApiBase(coord) {
   return `https://${coord.forge_host}/api/v1`;
 }
 
-/** 请求托管源公开 API，归一为 `RepoFacts`。 */
+/** 请求托管源 API，归一为 `RepoFacts`。 */
 export async function fetchRepoFacts(coord, { token, fetchImpl = fetch } = {}) {
   const base = forgeApiBase(coord);
   const ghToken = coord.forge === 'github' ? token : undefined;

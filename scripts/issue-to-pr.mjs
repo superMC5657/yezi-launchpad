@@ -2,8 +2,8 @@
 /**
  * issue-to-pr.mjs
  *
- * Issue → `launches/<...>.json` 改动 → PR 标题 / 正文 + Issue 回复。唯一的写入口，**不合并、不贴标签、不判权限**：
- * 是否上架、下架、恢复，全部由维护者看 PR 后手动 merge 决定。
+ * Issue → `launches/<...>.json` 改动 → PR 标题 / 正文 + Issue 回复。**不合并 PR、不贴标签**：
+ * 上架、更新与非作者下架 / 恢复，全部生成 PR 由维护者手动 merge 决定。
  *
  * | Issue 模板（标签）                  | 条目状态   | 结果                                          |
  * |-------------------------------------|------------|-----------------------------------------------|
@@ -17,7 +17,7 @@
  * 写 `--commit-msg` 而不是 `--pr-title`，工作流直接提交 main。维护者下架的条目，作者恢复仍走 PR。
  * 置顶：申请时只写 `pin_days`，合并发布时才开始计时；下架时进行中的置顶暂停为剩余天数，恢复后继续。
  *
- * 用户问题（体检失败、条目不存在、无变化）只写 `--reply`，不写 `--pr-title`；工作流据此决定是否建 PR。
+ * 用户问题（体检失败、条目不存在、无变化）只写 `--reply`，不写 `--pr-title` 与 `--commit-msg`；工作流据此决定是否建 PR 或直接提交。
  * 只有传了 `--pr-title` 或 `--commit-msg` 才会写 `launches/`，都不传即本地预演。
  *
  * 用法：
@@ -91,7 +91,6 @@ function readSource(file) {
 
 const reply = (title, lines = []) => [`### ${title}`, '', ...lines].join('\n');
 
-/** 结果里只有 `reply` 时不建 PR。 */
 const replyOnly = (title, lines) => ({ reply: reply(title, lines) });
 
 /** 生成 PR 标题与正文；`Closes #N` 让维护者合并时自动关闭源 Issue。 */

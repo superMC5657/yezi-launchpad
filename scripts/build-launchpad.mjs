@@ -82,7 +82,7 @@ export function launchFilePath(launchesDir, id) {
   return path.join(launchesDir, launchRelPath(id));
 }
 
-/** 递归收集 `launches/` 下所有 `.json` 文件（按相对路径字典序）。 */
+/** 递归收集 `launches/` 下所有 `.json` 文件（按路径字典序）。 */
 export function collectLaunchFiles(launchesDir) {
   if (!fs.existsSync(launchesDir)) return [];
   const out = [];
@@ -348,7 +348,7 @@ export function activatePendingPins(launchesDir, nowMs = Date.now()) {
   return activated;
 }
 
-/** 为尚未绑定 `discussion_number` 的条目创建（或复用）Discussion，并回写真源文件。 */
+/** 为在架且尚未绑定 `discussion_number` 的条目创建（或复用）Discussion，并回写真源文件。 */
 export async function bindPendingDiscussions(launchesDir, { token, fetchImpl } = {}) {
   const files = collectLaunchFiles(launchesDir);
   let bound = 0;
