@@ -2,7 +2,7 @@
 /**
  * build-launchpad.mjs
  *
- * 将 `launches/<...>.json`（单应用真源）增量编译为根目录 `launchpad.json`。
+ * 将 `launches/<...>.json`（单应用真源）编译为根目录 `launchpad.json`。
  * - PR 阶段允许条目尚未绑定 Discussion（合入 main 后由 `--bind-discussions` 创建并回写）；
  * - 编译时保留既有 `launchpad.json` 的动态计数（stars / forks / latest_version / 讨论互动数）；
  * - 置顶信息写在条目 `pin` 字段内，编译时自动剔除过期置顶、重排 `pin_order` 并校验坑位上限（≤ 4）；

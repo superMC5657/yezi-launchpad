@@ -1,7 +1,7 @@
 /**
  * discussions.mjs
  *
- * 社区 Discussions：复用作者关联帖，或在 Launches 分类新建讨论帖（合入 main 后由 publish.yml 调用）。
+ * 社区 Discussions：复用作者关联帖（投稿期可校验并绑定），或在 Launches 分类新建讨论帖（合入 main 后由 publish.yml 调用）。
  */
 
 import { LAUNCHPAD_REPO, parseLinkedDiscussion } from './shared.mjs';

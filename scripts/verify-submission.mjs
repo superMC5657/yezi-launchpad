@@ -1,7 +1,7 @@
 /**
  * verify-submission.mjs
  *
- * 投稿体检：解析 submit-launchpad.yml 渲染出的 Issue 正文 → 本地字段校验 → 请求托管源公开 API
+ * 投稿体检：解析 submit-launchpad.yml 渲染出的 Issue 正文 → 本地字段校验 → 请求托管源 API
  * （公开、非归档、非 Fork、OSI 协议、最新 Release 至少 1 个安装包）→ 生成卡片预览。
  *
  * 纯库模块，由 issue-to-pr.mjs 调用；本地预演请用 `node scripts/issue-to-pr.mjs --body-file ...`。
