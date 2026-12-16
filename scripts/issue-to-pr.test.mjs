@@ -87,13 +87,18 @@ test('体检失败只回复，不写真源、不生成 PR', withDir(async (dir) 
 
 test('重复投稿：无变化不建 PR；星数变化不算变化；改自荐语为 update 并保留讨论帖与上架时间', withDir(async (dir) => {
   await run(handleSubmission, dir, submitBody());
-  const invites = { qq_group_url: 'https://qm.qq.com/q/YeZi', discord_invite_url: 'https://discord.gg/App' };
-  const bound = { ...read(dir), discussion_repo: 'o/r', discussion_number: 3, discussion_url: 'https://github.com/o/r/discussions/3', ...invites };
+  const invites = { discord_invite_url: 'https://discord.gg/Test-2', qq_group_url: 'https://qm.qq.com/q/Test_1' };
+  const bound = {
+    ...read(dir), discussion_repo: 'o/r', discussion_number: 3, discussion_url: 'https://github.com/o/r/discussions/3',
+    pin: { pin_tier: 'sponsor', pin_order: 1, pin_until: '2027-02-01T00:00:00Z' },
+    ...invites,
+  };
   fs.writeFileSync(path.join(dir, ...FILE), JSON.stringify(bound));
 
   const same = await run(handleSubmission, dir, submitBody(), { fetchImpl: fakeFetch({ stars: 999 }), nowMs: NOW + 86_400_000 });
   assert.equal(same.prTitle, undefined);
   assert.ok(same.reply.includes('没有变化'));
+  assert.equal(fs.readFileSync(path.join(dir, ...FILE), 'utf8'), JSON.stringify(bound));
 
   const upd = await run(handleSubmission, dir, submitBody({ maker_note: '新自荐。' }), { author: 'mallory', nowMs: NOW + 86_400_000 });
   assert.equal(upd.action, 'update');

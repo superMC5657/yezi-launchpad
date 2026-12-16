@@ -28,6 +28,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import {
   LAUNCHPAD_REPO,
   INVITE_KEYS,
@@ -178,7 +179,7 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
 
   const errors = validateLaunchSource(next, relPath);
   if (errors.length) return replyOnly('❌ 需要修改 / Changes needed', errors.map((e) => `- ${e}`));
-  if (existing && JSON.stringify(existing) === JSON.stringify(next)) {
+  if (existing && isDeepStrictEqual(existing, next)) {
     return replyOnly('ℹ️ 没有变化 / No changes', [`\`${item.id}\` 已上架的内容与本次投稿一致。`]);
   }
   if (write) writeEntry(file, next);
