@@ -37,6 +37,16 @@ test('无实质变化时清单不变、不重写 generated_at', () => {
   assert.equal(res.manifest.generated_at, '2027-01-01T00:00:00Z');
 });
 
+test('日常更新仓库和讨论数据不会替换维护者配置的社区入口', () => {
+  const links = { qq_group_url: 'https://qm.qq.com/q/Test_1', discord_invite_url: 'https://discord.gg/Test-2' };
+  const item = makeItem(links);
+  const stats = { stars: 500, latest_version: 'v0.5.0', discussion_comments_count: 20 };
+  const { manifest } = refreshManifest(base([item]), null, { [item.id]: stats }, NOW);
+  const [updated] = manifest.items;
+  for (const [key, value] of Object.entries({ ...links, ...stats })) assert.equal(updated[key], value);
+  assert.deepEqual(validateLaunchpad(manifest), []);
+});
+
 test('历史快照只在变化时写入，并跨天滚动裁剪 14 天（保留 ≥7 天的基线锚点）', () => {
   const history = {
     version: 1,
