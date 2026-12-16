@@ -23,6 +23,7 @@ import {
   CATEGORY_KEYS,
   FORGE_HOSTS,
   LAUNCHPAD_REPO,
+  INVITE_KEYS,
   MAKER_NOTE_MAX,
   MANIFEST_VERSION,
   PIN_DAYS_MAX,
@@ -38,6 +39,7 @@ import {
   isIsoUtc,
   isPendingPin,
   isOsiLicense,
+  normalizeInvite,
   isoNow,
   sortItems,
 } from './lib/shared.mjs';
@@ -155,6 +157,9 @@ export function validateLaunchSource(entry, expectedRelPath = null) {
   for (const k of ['launched_at', 'latest_release_at']) {
     if (k in entry && !isIsoUtc(entry[k])) errors.push(`${k}: 非法 ISO-8601 时间`);
   }
+  for (const key of INVITE_KEYS) {
+    if (key in entry && !normalizeInvite(key, entry[key])) errors.push(`${key}: 无效的社区邀请链接`);
+  }
   if (entry.pin !== undefined && entry.pin !== null) {
     if (typeof entry.pin !== 'object' || Array.isArray(entry.pin)) errors.push('pin: 必须是对象');
     else {
@@ -235,7 +240,7 @@ export function compileItem(sourceEntry, prevItem, { allowPlaceholderDiscussion 
   const out = {};
   for (const [k, v] of Object.entries(sourceEntry)) {
     if (SOURCE_ONLY_KEYS.has(k)) continue;
-    out[k] = v;
+    out[k] = INVITE_KEYS.includes(k) ? normalizeInvite(k, v) : v;
   }
   for (const k of DYNAMIC_KEYS) {
     if (k === 'latest_version' || k === 'latest_release_at') {

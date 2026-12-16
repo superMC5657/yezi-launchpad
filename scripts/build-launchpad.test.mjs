@@ -256,3 +256,57 @@ test('待生效置顶：校验、不进 pinned、不被当作过期清理，发�
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('维护者可分别设置或移除社区邀请；新清单不复用上一版链接', () => {
+  const qq = { qq_group_url: 'https://qm.qq.com/q/Q_1-2' };
+  const discord = { discord_invite_url: 'https://discord.gg/App' };
+  const compile = (fields, prevManifest) => {
+    const data = sourceItem(fields);
+    assert.deepEqual(validateLaunchSource(data), []);
+    const manifest = buildManifest({ entries: [{ data }], prevManifest, allowPlaceholderDiscussion: true });
+    assert.deepEqual(validateLaunchpad(manifest), []);
+    return manifest;
+  };
+  const both = compile({ qq_group_url: ' HTTPS://QM.QQ.COM/q/Q_1-2/ ', ...discord });
+  for (const fields of [{}, qq, discord, { ...qq, ...discord }, { discord_invite_url: 'https://discord.com/invite/Test' }]) {
+    const [item] = compile(fields, both).items;
+    for (const key of ['qq_group_url', 'discord_invite_url']) {
+      assert.equal(item[key], fields[key]);
+      assert.equal(key in item, key in fields);
+    }
+    assert.equal(item.discussion_url, both.items[0].discussion_url);
+  }
+  assert.equal(both.items[0].qq_group_url, qq.qq_group_url);
+});
+
+test('真源和产物拒绝非邀请地址、非字符串、伪造域名和额外参数', () => {
+  const manifest = buildManifest({ entries: [{ data: sourceItem() }], allowPlaceholderDiscussion: true });
+  const limit = 'https://discord.gg/'.padEnd(512, 'A');
+  assert.deepEqual(validateLaunchSource(sourceItem({ discord_invite_url: limit })), []);
+  for (const [key, values] of Object.entries({
+    qq_group_url: ['https://qm.qq.com/q/', 'https://qm.qq.com/Q/A', 'https://qm.qq.com.fake/q/A',
+      'https://qm.qq.com/q/A//', 'https://qm.qq.com/q/A?src=x', 'https://discord.gg/App'],
+    discord_invite_url: [null, 42, '', 'http://discord.gg/App', 'https://me@discord.gg/App',
+      'https://discord.gg:443/App', 'https://discord.com/Invite/App', 'https://discord.gg/App#x',
+      'https://discord.gg/a%2fb', 'https://discord.gg/App\n', limit + 'X'],
+  })) {
+    for (const value of values) {
+      const data = { ...manifest.items[0], [key]: value };
+      assert.ok(validateLaunchSource(data).some((err) => err.includes(key)), String(value));
+      assert.ok(validateLaunchpad({ ...manifest, items: [data] }).some((err) => err.includes(key)), String(value));
+    }
+  }
+});
+
+test('已上架项目只补社区链接，无需重新上架或重建讨论帖', () => {
+  const source = sourceItem({
+    discussion_repo: 'acme/hyper-term',
+    discussion_number: 42,
+    discussion_url: 'https://github.com/acme/hyper-term/discussions/42',
+  });
+  const prevManifest = buildManifest({ entries: [{ data: source }] });
+  const links = { qq_group_url: 'https://qm.qq.com/q/ABC', discord_invite_url: 'https://discord.gg/xyz' };
+  const updated = buildManifest({ entries: [{ data: { ...source, ...links } }], prevManifest });
+  assert.deepEqual(validateLaunchpad(updated), []);
+  assert.deepEqual(updated.items, [{ ...prevManifest.items[0], ...links }]);
+});

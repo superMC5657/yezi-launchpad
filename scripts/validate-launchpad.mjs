@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CATEGORY_KEYS,
   FORGE_HOSTS,
+  INVITE_KEYS,
   MAKER_NOTE_MAX,
   MANIFEST_VERSION,
   PIN_TIERS,
@@ -27,6 +28,7 @@ import {
   deriveId,
   isIsoUtc,
   isOsiLicense,
+  isManifestInvite,
 } from './lib/shared.mjs';
 
 const REQUIRED_STRINGS = [
@@ -37,7 +39,7 @@ const REQUIRED_STRINGS = [
 const REQUIRED_COUNTS = ['stars', 'stars_7d_delta', 'forks', 'discussion_comments_count', 'discussion_upvotes'];
 const OPTIONAL_STRINGS = ['description_en', 'maker_note_en', 'latest_release_at', 'homepage', 'discussion_node_id'];
 const KNOWN_ITEM_KEYS = new Set([
-  ...REQUIRED_STRINGS, ...REQUIRED_COUNTS, ...OPTIONAL_STRINGS, 'platforms', 'maker', 'discussion_number',
+  ...REQUIRED_STRINGS, ...REQUIRED_COUNTS, ...OPTIONAL_STRINGS, ...INVITE_KEYS, 'platforms', 'maker', 'discussion_number',
 ]);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -57,6 +59,9 @@ function validateItem(item, i, errors) {
   }
   for (const key of OPTIONAL_STRINGS) {
     if (key in item && typeof item[key] !== 'string') errors.push(`${at}.${key}: 必须是字符串`);
+  }
+  for (const key of INVITE_KEYS) {
+    if (key in item && !isManifestInvite(key, item[key])) errors.push(`${at}.${key}: 无效的社区邀请链接`);
   }
   for (const key of REQUIRED_COUNTS) {
     if (!isNonNegInt(item[key])) errors.push(`${at}.${key}: 必须是非负整数`);

@@ -81,6 +81,8 @@
           "items": { "enum": ["windows", "macos", "linux", "android", "ios"] }
         },
         "homepage": { "type": "string" },
+        "qq_group_url": { "type": "string", "maxLength": 512, "pattern": "^https://qm\\.qq\\.com/q/[A-Za-z0-9_-]+/?$" },
+        "discord_invite_url": { "type": "string", "maxLength": 512, "pattern": "^https://(?:discord\\.gg/|discord\\.com/invite/)[A-Za-z0-9_-]+/?$" },
         "stars": { "$ref": "#/$defs/count" },
         "stars_7d_delta": { "$ref": "#/$defs/count" },
         "forks": { "$ref": "#/$defs/count" },

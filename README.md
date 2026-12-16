@@ -49,6 +49,15 @@ YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一
 | `discussion-label.yml` | 讨论帖贴上 / 摘掉 `launchpad-delist` | 维护者操作即下架 / 体检后恢复，直接提交 `main` 并编译；非维护者的改动被还原 |
 | `validate.yml` | 所有 PR 与 `main` 推送 | 只读权限下 `npm run validate && npm test` |
 
+## 推广项目的社区入口
+
+维护者可在对应的 `launches/<...>.json` 顶层按需添加以下字段。仅在应用的广场 Dashboard 显示，独立于 GitHub Discussion，不开放投稿表单填写。已上架项目直接补字段即可，无需重新上架，原讨论帖不变。删除字段即可撤下相应入口，重复投稿会保留维护者配置。
+
+- `qq_group_url`：`https://qm.qq.com/q/<code>`
+- `discord_invite_url`：`https://discord.gg/<code>` 或 `https://discord.com/invite/<code>`
+
+邀请码仅允许英文字母、数字、下划线和短横线，区分大小写。链接最多 512 字节，可带一个末尾斜杠，不加参数、片段、账号或端口。编译时去掉首尾普通空格和末尾斜杠，协议和域名转为小写。
+
 ## 上下架
 
 | Issue 模板 | 用途 |

@@ -10,6 +10,23 @@ export const MAKER_NOTE_MAX = 140;
 export const PLATFORMS = ['windows', 'macos', 'linux', 'android', 'ios'];
 export const PIN_TIERS = ['sponsor', 'featured'];
 
+const INVITE_PATTERNS = {
+  qq_group_url: /^https:\/\/qm\.qq\.com\/q\/[A-Za-z0-9_-]+\/?$/,
+  discord_invite_url: /^https:\/\/(?:discord\.gg\/|discord\.com\/invite\/)[A-Za-z0-9_-]+\/?$/,
+};
+export const INVITE_KEYS = Object.keys(INVITE_PATTERNS);
+
+export function isManifestInvite(key, value) {
+  return typeof value === 'string' && value.length <= 512 && INVITE_PATTERNS[key].test(value);
+}
+
+export function normalizeInvite(key, value) {
+  if (typeof value !== 'string' || /[^ -~]/.test(value)) return null;
+  const raw = value.trim();
+  const url = raw.replace(/^https:\/\/[a-z.]+\//i, (prefix) => prefix.toLowerCase());
+  return isManifestInvite(key, url) ? url.replace(/\/$/, '') : null;
+}
+
 export function isDelisted(entry) {
   return Boolean(entry && entry.delisted && typeof entry.delisted === 'object' && !Array.isArray(entry.delisted));
 }
