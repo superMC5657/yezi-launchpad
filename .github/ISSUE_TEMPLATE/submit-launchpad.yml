@@ -95,6 +95,22 @@ body:
     validations:
       required: false
   - type: input
+    id: discord_invite_url
+    attributes:
+      label: Discord 邀请链接 / Discord invite URL
+      description: 可选，公开显示，更新时留空保留原链接。支持 https://discord.gg/code 或 https://discord.com/invite/code，不带参数。 / Optional public invite. Leave blank to keep the current link.
+      placeholder: https://discord.gg/code
+    validations:
+      required: false
+  - type: input
+    id: qq_group_url
+    attributes:
+      label: QQ 群邀请链接 / QQ group invite URL
+      description: 可选，公开显示，更新时留空保留原链接。请填写不带参数的群邀请链接。 / Optional public invite without parameters. Leave blank to keep the current link.
+      placeholder: https://qm.qq.com/q/code
+    validations:
+      required: false
+  - type: input
     id: linked_discussion_url
     attributes:
       label: 关联 Discussion / Linked discussion URL

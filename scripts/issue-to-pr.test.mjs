@@ -78,6 +78,33 @@ test('新投稿写入真源并生成带 Closes 的 PR，不合并', withDir(asyn
   assert.equal(src.launched_at, '2027-01-15T00:00:00Z');
 }));
 
+test('邀请链接按平台校验，更新走 PR，留空保留原值', withDir(async (dir) => {
+  const added = await run(handleSubmission, dir, submitBody({
+    discord_invite_url: 'HTTPS://DISCORD.COM/invite/Ab-1/',
+    qq_group_url: 'https://qm.qq.com/q/Test_2/',
+  }));
+  assert.equal(added.action, 'add');
+  const src = read(dir);
+  assert.equal(src.discord_invite_url, 'https://discord.com/invite/Ab-1');
+  assert.equal(src.qq_group_url, 'https://qm.qq.com/q/Test_2');
+  assert.ok(added.reply.includes(src.qq_group_url));
+  for (const invalid of [
+    { discord_invite_url: 'https://discord.gg/code?bad' },
+    { qq_group_url: 'https://discord.gg/code' },
+    { qq_group_url: 'https://qm.qq.com/q/' + 'A'.repeat(500) },
+  ]) {
+    const out = await run(handleSubmission, dir, submitBody(invalid));
+    assert.equal(out.prTitle, undefined);
+    assert.ok(out.reply.includes('邀请链接'));
+    assert.deepEqual(read(dir), src);
+  }
+  const discord = 'https://discord.gg/New';
+  const update = await run(handleSubmission, dir, submitBody({ discord_invite_url: discord }));
+  assert.equal(update.action, 'update');
+  assert.ok(update.prBody.includes(discord));
+  assert.deepEqual(read(dir), { ...src, discord_invite_url: discord });
+}));
+
 test('体检失败只回复，不写真源、不生成 PR', withDir(async (dir) => {
   const out = await run(handleSubmission, dir, submitBody(), { fetchImpl: fakeFetch({ archived: true }) });
   assert.equal(out.prTitle, undefined);

@@ -144,8 +144,12 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
   };
   if (!next.submitted_by) delete next.submitted_by;
   // 热数据以 launchpad.json 为准（每日刷新），真源沿用旧值，避免星数变化让「无改动」的重提也生成 PR。
-  for (const k of ['stars', 'stars_7d_delta', 'forks', 'discussion_repo', 'discussion_number', 'discussion_node_id', 'discussion_url', ...INVITE_KEYS]) {
+  for (const k of ['stars', 'stars_7d_delta', 'forks', 'discussion_repo', 'discussion_number', 'discussion_node_id', 'discussion_url']) {
     if (existing?.[k] !== undefined) next[k] = existing[k];
+  }
+  for (const key of INVITE_KEYS) {
+    if (next[key] === undefined && existing?.[key] !== undefined) next[key] = existing[key];
+    if (next[key] !== existing?.[key]) notes.push('请核对社区邀请链接 `' + key + '` → `' + next[key] + '`');
   }
   // 作者关联了自有仓库的 Discussion：此时只读校验并绑定；否则合并后由 publish.yml 在 Launches 分类新建。
   if (!next.discussion_number && parseLinkedDiscussion(sub.linked_discussion_url) && token) {

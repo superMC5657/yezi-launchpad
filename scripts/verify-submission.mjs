@@ -11,6 +11,8 @@ import {
   CATEGORIES,
   CATEGORY_KEYS,
   FORGE_HOSTS,
+  INVITE_KEYS,
+  normalizeInvite,
   MAKER_NOTE_MAX,
   charCount,
   deriveId,
@@ -38,6 +40,8 @@ export const FORM_HEADINGS = {
   sponsor_order_ref: '赞助凭证尾号 / Sponsor order reference',
   custom_icon_url: '自定义图标 / Custom icon URL',
   homepage: '项目主页 / Homepage',
+  discord_invite_url: 'Discord 邀请链接 / Discord invite URL',
+  qq_group_url: 'QQ 群邀请链接 / QQ group invite URL',
   linked_discussion_url: '关联 Discussion / Linked discussion URL',
   floss_confirm: '开源承诺 / FLOSS confirmation',
 };
@@ -56,6 +60,8 @@ export function parseSubmission(body) {
     sponsor_order_ref: foldLine(raw.sponsor_order_ref),
     custom_icon_url: foldLine(raw.custom_icon_url),
     homepage: foldLine(raw.homepage),
+    discord_invite_url: raw.discord_invite_url,
+    qq_group_url: raw.qq_group_url,
     linked_discussion_url: foldLine(raw.linked_discussion_url),
     floss_confirmed: /^- \[x\]/im.test(raw.floss_confirm),
   };
@@ -75,6 +81,11 @@ export function checkSubmissionFields(sub) {
   if (!LAUNCH_TIERS.includes(sub.launch_tier)) errors.push('请选择上架档位');
   if (sub.custom_icon_url && !/^https:\/\/\S+$/.test(sub.custom_icon_url)) errors.push('自定义图标仅接受 https:// 直链');
   if (sub.homepage && !/^https?:\/\/\S+$/.test(sub.homepage)) errors.push('项目主页需为 http(s) 地址');
+  for (const key of INVITE_KEYS) {
+    if (sub[key] && !normalizeInvite(key, sub[key])) {
+      errors.push('请检查' + FORM_HEADINGS[key] + '，仅支持表单指定的 HTTPS 邀请地址，不带参数或片段，最长 512 字节。');
+    }
+  }
   if (sub.linked_discussion_url && !parseLinkedDiscussion(sub.linked_discussion_url)) {
     errors.push('关联 Discussion 需为 https://github.com/owner/repo/discussions/<编号>');
   }
@@ -191,6 +202,10 @@ export function buildItem(sub, coord, facts, platforms, nowIso) {
     forks: facts.forks,
     launched_at: nowIso,
   };
+  for (const key of INVITE_KEYS) {
+    const invite = normalizeInvite(key, sub[key]);
+    if (invite) item[key] = invite;
+  }
   if (sub.maker_note_en) item.maker_note_en = sub.maker_note_en;
   if (facts.latest_release_at) item.latest_release_at = facts.latest_release_at;
   const homepage = sub.homepage || facts.homepage;
@@ -239,6 +254,9 @@ export function renderReport(result) {
       `| 档位 | ${result.submission.launch_tier} |`,
       `| 自荐语 | ${escapeCell(it.maker_note)} |`,
     );
+    for (const key of INVITE_KEYS) {
+      if (it[key]) lines.push('| ' + FORM_HEADINGS[key] + ' | `' + it[key] + '` |');
+    }
   }
   return lines.join('\n');
 }

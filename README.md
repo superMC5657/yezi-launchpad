@@ -51,14 +51,14 @@ YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一
 
 ## 推广项目的社区入口
 
-维护者可在对应的 `launches/<...>.json` 顶层按需添加以下字段。只在从广场卡片点进的项目讨论页（Dashboard）显示，不开放投稿表单填写。
+在叶子投稿向导或 GitHub 投稿 Issue 中可选填以下公开邀请链接。链接经校验后进入 PR，由维护者审核合并，在广场项目讨论页（Dashboard）显示。重复投稿时，留空保留对应的原链接，填写新链接可申请替换。
 
 - `qq_group_url`：`https://qm.qq.com/q/<code>`
 - `discord_invite_url`：`https://discord.gg/<code>` 或 `https://discord.com/invite/<code>`
 
 邀请码仅允许英文字母、数字、下划线和短横线，区分大小写。链接最多 512 字节，可带一个末尾斜杠，不加参数、片段、账号或端口。编译时去掉首尾普通空格和末尾斜杠，协议和域名转为小写。
 
-例如已上架的 JbGit，直接编辑 `launches/supermc5657/jbgit.json`，无需重新上架或修改原讨论帖。填哪个就显示哪个，撤下入口时删除对应字段，不要填空串。合入 `main` 后由 `publish.yml` 生成 `launchpad.json`，无需手改产物。使用支持该功能的客户端刷新**广场列表**，再点进项目即可看到变化。重复投稿和日常热度刷新均保留维护者配置。
+例如已上架的 JbGit，直接编辑 `launches/supermc5657/jbgit.json`，无需重新上架或修改原讨论帖。填哪个就显示哪个，撤下入口时删除对应字段，不要填空串。合入 `main` 后由 `publish.yml` 生成 `launchpad.json`，无需手改产物。使用支持该功能的客户端刷新**广场列表**，再点进项目即可看到变化。日常热度刷新保留已配置的链接。
 
 ## 上下架
 
