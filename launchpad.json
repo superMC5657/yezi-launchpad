@@ -1,15 +1,8 @@
 {
   "version": 1,
-  "generated_at": "2026-12-22T06:46:22Z",
+  "generated_at": "2026-12-24T06:08:34Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
-  "pinned": [
-    {
-      "id": "supermc5657/jbgit",
-      "pin_until": "2026-12-23T10:19:25Z",
-      "pin_tier": "sponsor",
-      "pin_order": 1
-    }
-  ],
+  "pinned": [],
   "items": [
     {
       "id": "supermc5657/jbgit",
@@ -38,7 +31,7 @@
         "linux"
       ],
       "stars": 5,
-      "stars_7d_delta": 2,
+      "stars_7d_delta": 0,
       "forks": 0,
       "launched_at": "2026-11-23T09:06:38Z",
       "maker_note_en": "jbgit is a terminal Git client inspired by the version control experience of IntelliJ IDEA and JetBrains IDEs.",
