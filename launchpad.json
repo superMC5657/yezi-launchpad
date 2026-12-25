@@ -1,9 +1,45 @@
 {
   "version": 1,
-  "generated_at": "2026-12-24T06:08:34Z",
+  "generated_at": "2026-12-25T02:27:09Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
+    {
+      "id": "langeheris/open-realtimeasr-ui",
+      "name": "ORI语音输入法",
+      "owner": "LangeHeris",
+      "repo": "Open-RealtimeASR-UI",
+      "forge": "github",
+      "forge_host": "github.com",
+      "icon": "https://github.com/LangeHeris/Open-RealtimeASR-UI/raw/main/docs/ori_logo.jpg",
+      "icon_bg": "",
+      "description": "Open-RealtimeASR-UI（ORI Voice）是一款面向 Windows 的语音输入法：按下全局热键开口说话，文字实时出现在光标所在位置——任何输入框都行，游戏里也行；它是 Windows 原生语音输入（Win+H）的开源替代方案。",
+      "maker_note": "面向 Windows 的实时语音输入法：按下全局热键开口说话，文字实时出现在光标所在位置——任何输入框都行，游戏里也行；它是 Windows 原生语音输入（Win+H）的开源替代方案。",
+      "maker": {
+        "login": "LangeHeris",
+        "avatar_url": "https://avatars.githubusercontent.com/u/57132730?v=4",
+        "html_url": "https://github.com/LangeHeris"
+      },
+      "category": "system",
+      "category_name": "系统实用",
+      "license": "Apache-2.0",
+      "latest_version": "v1.2.0",
+      "platforms": [
+        "windows"
+      ],
+      "stars": 5,
+      "stars_7d_delta": 0,
+      "forks": 2,
+      "launched_at": "2026-12-22T16:02:05Z",
+      "latest_release_at": "2026-12-15T15:12:25Z",
+      "homepage": "https://ori.langeheris.top/",
+      "discussion_repo": "superMC5657/yezi-launchpad",
+      "discussion_number": 11,
+      "discussion_node_id": "D_kwDOV4ZaOs4AsiLy",
+      "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/11",
+      "discussion_comments_count": 0,
+      "discussion_upvotes": 0
+    },
     {
       "id": "supermc5657/jbgit",
       "name": "JbGit",
