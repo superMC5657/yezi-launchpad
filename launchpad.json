@@ -1,9 +1,48 @@
 {
   "version": 1,
-  "generated_at": "2026-12-25T15:34:50Z",
+  "generated_at": "2026-12-25T16:15:00Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
+    {
+      "id": "yekz/dsh-pocket-app",
+      "name": "DSH Pocket",
+      "owner": "yekz",
+      "repo": "dsh-pocket-app",
+      "forge": "github",
+      "forge_host": "github.com",
+      "icon": "https://raw.githubusercontent.com/yekz/dsh-pocket-app/main/app/src-tauri/icons/icon.png",
+      "icon_bg": "",
+      "description": "DSH Pocket: Desktop Tauri shell and Android native shell. 手机远程操控 DSH：看会话、发消息、点审批、管文件、多机地址簿，内网优先，无需公网 IP。",
+      "maker_note": "DeepSeek Harness 的手机和桌面远程客户端，可查看会话、发送消息、处理审批和管理文件。",
+      "maker": {
+        "login": "yekz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/3784533?v=4",
+        "html_url": "https://github.com/yekz"
+      },
+      "category": "dev",
+      "category_name": "开发编程",
+      "license": "MITNC-1.0",
+      "latest_version": "app-v4.0.30",
+      "platforms": [
+        "windows",
+        "macos",
+        "android"
+      ],
+      "stars": 1,
+      "stars_7d_delta": 0,
+      "forks": 0,
+      "launched_at": "2026-12-25T16:11:08Z",
+      "maker_note_en": "Remote client for DeepSeek Harness on mobile and desktop.",
+      "latest_release_at": "2026-12-16T18:24:20Z",
+      "homepage": "https://github.com/yekz/dsh-pocket-app",
+      "discussion_repo": "superMC5657/yezi-launchpad",
+      "discussion_number": 18,
+      "discussion_node_id": "D_kwDOV4ZaOs4Asja2",
+      "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/18",
+      "discussion_comments_count": 0,
+      "discussion_upvotes": 0
+    },
     {
       "id": "xxf1113/toppeek",
       "name": "TopPeek",
