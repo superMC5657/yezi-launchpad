@@ -232,3 +232,57 @@ test('组织仓库：公开成员可自助下架，非成员走 PR', withDir(asy
   const up = await run(handleDelist, dir, delistBody('relist'), { author: 'bob', fetchImpl: orgFetch(true) });
   assert.ok(up.commitMsg, '作者自己下架的可以自助恢复');
 }));
+
+test('No-Claude（MITNC-1.0）投稿通过体检生成 PR，并在 PR 正文提醒维护者人工核对', withDir(async (dir) => {
+  const mitnc = 'MIT + NO CLAUDE License (MITNC-1.0)\nPermission is hereby granted, free of charge.\nNO CLAUDE EXCLUSION: Anthropic, PBC and Claude.';
+  const mitncFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/releases/latest')) {
+      return { ok: true, status: 200, json: async () => ({ tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] }) };
+    }
+    if (u.includes('/repos/acme/hyper-term/license')) {
+      return { ok: true, status: 200, json: async () => ({ content: Buffer.from(mitnc, 'utf8').toString('base64') }) };
+    }
+    return {
+      ok: true, status: 200,
+      json: async () => ({
+        private: false, archived: false, fork: false, license: { spdx_id: 'NOASSERTION' }, stargazers_count: 42, forks_count: 1,
+        description: 'GPU terminal', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
+      }),
+    };
+  };
+  const out = await run(handleSubmission, dir, submitBody(), { fetchImpl: mitncFetch });
+  assert.equal(out.action, 'add');
+  assert.equal(read(dir).license, 'MITNC-1.0');
+  assert.ok(out.prBody.includes('No-Claude'), 'PR 正文应提醒维护者人工核对');
+  assert.ok(out.prBody.includes('合并前请核对'));
+  assert.ok(out.reply.includes('No-Claude'));
+}));
+
+test('作者自助下架后将协议改为 No-Claude 再申请恢复：不得直推 main，须走 PR 核对并更新 license', withDir(async (dir) => {
+  await run(handleSubmission, dir, submitBody());
+  assert.equal(read(dir).license, 'MIT');
+  await run(handleDelist, dir, delistBody('delist'));
+  const mitnc = 'MIT + NO CLAUDE License (MITNC-1.0)\nPermission is hereby granted, free of charge.\nNO CLAUDE EXCLUSION: Anthropic, PBC and Claude.';
+  const mitncFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/releases/latest')) {
+      return { ok: true, status: 200, json: async () => ({ tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] }) };
+    }
+    if (u.includes('/repos/acme/hyper-term/license')) {
+      return { ok: true, status: 200, json: async () => ({ content: Buffer.from(mitnc, 'utf8').toString('base64') }) };
+    }
+    return {
+      ok: true, status: 200,
+      json: async () => ({
+        private: false, archived: false, fork: false, license: { spdx_id: 'NOASSERTION' }, stargazers_count: 42, forks_count: 1,
+        description: 'GPU terminal', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
+      }),
+    };
+  };
+  const up = await run(handleDelist, dir, delistBody('relist'), { fetchImpl: mitncFetch });
+  assert.equal(up.commitMsg, undefined, 'No-Claude 恢复不得绕过人工审核直推 main');
+  assert.ok(up.prTitle, '应生成 PR 等待维护者合并');
+  assert.ok(up.prBody.includes('No-Claude'), 'PR 正文须提醒人工核对');
+  assert.equal(read(dir).license, 'MITNC-1.0', '恢复时须同步更新真源中的协议字段');
+}));

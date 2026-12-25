@@ -16,15 +16,19 @@ import {
   MAKER_NOTE_MAX,
   charCount,
   deriveId,
+  detectNoClaudeLicense,
   foldLine,
+  isLaunchpadAllowedLicense,
+  isNoClaudeLicense,
   isOsiLicense,
+  normalizeLicenseToken,
   optionKey,
   parseIssueForm,
   parseLinkedDiscussion,
   parseRepoUrl,
   platformsFromAssets,
 } from './lib/shared.mjs';
-import { rest } from './lib/github.mjs';
+import { rest, restText } from './lib/github.mjs';
 
 export { parseLinkedDiscussion };
 
@@ -102,6 +106,49 @@ function forgeApiBase(coord) {
   return `https://${coord.forge_host}/api/v1`;
 }
 
+/** 仅当托管源 API 返回 NOASSERTION / OTHER / 空协议或自定义 LicenseRef 时，读取原始 LICENSE 文本探测 No-Claude 协议。 */
+async function probeNoClaudeLicense(coord, rawLicense, defaultBranch, { token, fetchImpl }) {
+  const norm = normalizeLicenseToken(rawLicense);
+  if (isOsiLicense(norm)) return rawLicense;
+  if (isNoClaudeLicense(norm)) return norm;
+  if (norm && norm !== 'NOASSERTION' && norm !== 'OTHER' && !norm.startsWith('LICENSEREF-')) {
+    return rawLicense;
+  }
+  const base = forgeApiBase(coord);
+  const owner = encodeURIComponent(coord.owner);
+  const repo = encodeURIComponent(coord.repo);
+  let text = null;
+  try {
+    if (coord.forge === 'github') {
+      const data = await rest(`${base}/repos/${owner}/${repo}/license`, {
+        token,
+        fetchImpl,
+        allow404: true,
+      });
+      if (typeof data?.content === 'string' && data.content.trim()) {
+        text = Buffer.from(data.content, 'base64').toString('utf8');
+      }
+    } else if (coord.forge === 'gitlab') {
+      const enc = encodeURIComponent(`${coord.owner}/${coord.repo}`);
+      const ref = encodeURIComponent(defaultBranch || 'main');
+      for (const file of ['LICENSE', 'LICENSE.md', 'LICENSE.txt']) {
+        text = await restText(`${base}/projects/${enc}/repository/files/${encodeURIComponent(file)}/raw?ref=${ref}`, {
+          fetchImpl,
+        });
+        if (text?.trim()) break;
+      }
+    } else {
+      for (const file of ['LICENSE', 'LICENSE.md', 'LICENSE.txt']) {
+        text = await restText(`${base}/repos/${owner}/${repo}/raw/${encodeURIComponent(file)}`, { fetchImpl });
+        if (text?.trim()) break;
+      }
+    }
+  } catch {
+    return rawLicense;
+  }
+  return detectNoClaudeLicense(text) || rawLicense;
+}
+
 /** 请求托管源 API，归一为 `RepoFacts`。 */
 export async function fetchRepoFacts(coord, { token, fetchImpl = fetch } = {}) {
   const base = forgeApiBase(coord);
@@ -111,11 +158,13 @@ export async function fetchRepoFacts(coord, { token, fetchImpl = fetch } = {}) {
     const repo = await rest(`${base}/projects/${enc}?license=true`, { fetchImpl, allow404: true });
     if (!repo) return null;
     const release = await rest(`${base}/projects/${enc}/releases/permalink/latest`, { fetchImpl, allow404: true });
+    const rawLicense = repo.license?.key ? String(repo.license.key).toUpperCase() : '';
+    const license = await probeNoClaudeLicense(coord, rawLicense, repo.default_branch, { fetchImpl });
     return {
       private: repo.visibility !== 'public',
       archived: Boolean(repo.archived),
       fork: Boolean(repo.forked_from_project),
-      license: repo.license?.key ? String(repo.license.key).toUpperCase() : '',
+      license,
       stars: repo.star_count ?? 0,
       forks: repo.forks_count ?? 0,
       description: repo.description ?? '',
@@ -134,12 +183,17 @@ export async function fetchRepoFacts(coord, { token, fetchImpl = fetch } = {}) {
     fetchImpl,
     allow404: true,
   });
-  const license =
+  const rawLicense =
     coord.forge === 'github'
       ? repo.license?.spdx_id ?? ''
       : Array.isArray(repo.licenses) && repo.licenses.length
         ? repo.licenses[0]
         : '';
+  // GitHub 仓库没有 LICENSE 文件时 repo.license 为 null，不额外请求；有 LICENSE 返回 NOASSERTION 时再探测 No-Claude。
+  const shouldProbe = coord.forge !== 'github' || Boolean(repo.license);
+  const license = shouldProbe
+    ? await probeNoClaudeLicense(coord, String(rawLicense), repo.default_branch, { token: ghToken, fetchImpl })
+    : String(rawLicense);
   return {
     private: Boolean(repo.private),
     archived: Boolean(repo.archived),
@@ -165,7 +219,7 @@ export function evaluateRepo(facts) {
   if (facts.archived) errors.push('仓库已归档（Archived）');
   if (facts.fork) errors.push('仓库为 Fork：请提交上游仓库或在独立仓库发行');
   if (!facts.license || facts.license === 'NOASSERTION') errors.push('未检测到开源协议（NOASSERTION）');
-  else if (!isOsiLicense(facts.license)) errors.push(`协议 ${facts.license} 不在 YeZi OSI 白名单内`);
+  else if (!isLaunchpadAllowedLicense(facts.license)) errors.push(`协议 ${facts.license} 不在 YeZi OSI / 受支持协议白名单内`);
   const platforms = platformsFromAssets(facts.assets);
   if (!facts.latest_version) errors.push('未找到最新 Release');
   else if (platforms.length === 0) errors.push('最新 Release 中没有可识别的安装包构建资产');
@@ -256,6 +310,9 @@ export function renderReport(result) {
     );
     for (const key of INVITE_KEYS) {
       if (it[key]) lines.push('| ' + FORM_HEADINGS[key] + ' | `' + it[key] + '` |');
+    }
+    if (result.ok && isNoClaudeLicense(it.license)) {
+      lines.push('', `> ⚠️ 检测到 No-Claude 特殊协议（\`${it.license}\`），已转交维护者人工核对仓库 LICENSE 后决定是否上架。`);
     }
   }
   return lines.join('\n');

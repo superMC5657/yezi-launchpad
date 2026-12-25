@@ -46,6 +46,48 @@ export async function restStatus(pathOrUrl, { token, fetchImpl = fetch } = {}) {
   }
 }
 
+/**
+ * 获取纯文本资源（如非 GitHub 托管源的原始 LICENSE 文件）：
+ * 不附带 GitHub 专用头与鉴权令牌，带超时与流式字节上限，失败或 404 返回 `null`。
+ */
+export async function restText(pathOrUrl, { fetchImpl = fetch, maxBytes = 65536, timeoutMs = 10000 } = {}) {
+  const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${API}${pathOrUrl}`;
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: { Accept: 'text/plain, */*', 'User-Agent': 'yezi-launchpad-bot' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res?.ok) return null;
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const chunks = [];
+      let total = 0;
+      try {
+        while (total < maxBytes) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          const remaining = maxBytes - total;
+          const slice = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+          chunks.push(Buffer.from(slice));
+          total += slice.byteLength;
+          if (total >= maxBytes) {
+            await reader.cancel().catch(() => {});
+            break;
+          }
+        }
+      } finally {
+        reader.releaseLock?.();
+      }
+      return Buffer.concat(chunks).toString('utf8');
+    }
+    if (typeof res.text !== 'function') return null;
+    return (await res.text()).slice(0, maxBytes);
+  } catch {
+    return null;
+  }
+}
+
 /** GraphQL 请求：返回 `data`，`errors` 抛出。 */
 export async function graphql(query, variables, { token, fetchImpl = fetch } = {}) {
   const res = await fetchImpl(`${API}/graphql`, {

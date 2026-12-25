@@ -41,6 +41,7 @@ import {
   isDelisted,
   isActivePin,
   isMaker,
+  isNoClaudeLicense,
   isPendingPin,
   isRepoOwner,
   isoNow,
@@ -178,6 +179,9 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
   }
 
   const action = !existing ? 'add' : isDelisted(existing) ? 'relist' : 'update';
+  if (isNoClaudeLicense(next.license)) {
+    notes.push(`协议 \`${next.license}\` 为 No-Claude 特殊协议（非 OSI 标准协议），请人工核对仓库 LICENSE 原文后再决定是否合并。`);
+  }
   if (action === 'relist') notes.push(`条目于 ${existing.delisted.at} 由 @${existing.delisted.by} 申请下架${existing.delisted.note ? `：${existing.delisted.note}` : ''}，确认可以恢复。`);
   if (existing && author && !isMaker(existing, author)) notes.push(`申请人 @${author} 不是原投稿人或仓库所有者。`);
 
@@ -245,16 +249,20 @@ export async function handleDelist({ body, issueNumber = null, author = '', laun
     if (errors.length) {
       return replyOnly('❌ 仓库未通过体检 / Repository checks failed', [...errors.map((e) => `- ${e}`), '', '修复后编辑本 Issue 即可重新检查。']);
     }
-    next = { ...existing };
+    next = { ...existing, license: facts.license };
     delete next.delisted;
     notes.push(`下架记录：${existing.delisted.at} · @${existing.delisted.by}${existing.delisted.note ? ` · ${existing.delisted.note}` : ''}`);
+    if (isNoClaudeLicense(next.license)) {
+      notes.push(`协议 \`${next.license}\` 为 No-Claude 特殊协议（非 OSI 标准协议），恢复上架需维护者人工核对仓库 LICENSE 原文后再决定是否合并。`);
+    }
   }
 
   if (write) writeEntry(file, next);
 
-  // 作者自助：直接生效、不建 PR。例外：维护者（或他人）下架的条目，作者不能自行恢复。
+  // 作者自助：直接生效、不建 PR。例外：维护者（或他人）下架的条目，或恢复时协议为 No-Claude 需人工核对。
   const selfDelisted = existing.delisted?.by_owner === true || isRepoOwner(existing, existing.delisted?.by);
-  if (isAuthor && (form.action === 'delist' || selfDelisted)) {
+  const relistNeedsLicenseReview = form.action === 'relist' && isNoClaudeLicense(next.license);
+  if (isAuthor && (form.action === 'delist' || (selfDelisted && !relistNeedsLicenseReview))) {
     const verb = form.action === 'delist' ? '下架' : '恢复上架';
     const pinLine = isPendingPin(next.pin)
       ? (form.action === 'delist' ? `置顶已暂停，剩余 ${next.pin.pin_days} 天在恢复上架后继续。` : `置顶剩余 ${next.pin.pin_days} 天，恢复后继续计时（坑位已满时排队）。`)
@@ -270,7 +278,7 @@ export async function handleDelist({ body, issueNumber = null, author = '', laun
       ]),
     };
   }
-  if (form.action === 'relist' && isAuthor) {
+  if (form.action === 'relist' && isAuthor && !selfDelisted) {
     notes.push(`该条目由 @${existing.delisted.by} 下架，作者不能自助恢复，需维护者确认。`);
   }
 

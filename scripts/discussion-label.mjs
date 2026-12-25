@@ -97,7 +97,7 @@ export async function handleDiscussionLabel({ entry, hasLabel, actor, authorized
       reply: ['❌ 仓库未通过体检，暂不能恢复上架，已把标签贴回去：', '', ...errors.map((e) => `- ${e}`), '', '问题解决后再摘掉标签即可。'].join('\n'),
     };
   }
-  const next = { ...entry };
+  const next = { ...entry, license: facts.license };
   delete next.delisted;
   return {
     action: 'relist',

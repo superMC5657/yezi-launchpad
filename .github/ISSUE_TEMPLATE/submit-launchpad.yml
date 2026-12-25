@@ -123,5 +123,5 @@ body:
     attributes:
       label: 开源承诺 / FLOSS confirmation
       options:
-        - label: 项目采用 OSI 认证开源协议，提供可直接下载安装的 Release 构建资产，且不含恶意代码或闭源商业捆绑 / The project uses an OSI-approved license, ships installable release assets, and bundles no malware or closed-source components
+        - label: 项目采用 OSI 认证开源协议（或 No-Claude 等开源变体，需维护者人工核对），提供可直接下载安装的 Release 构建资产，且不含恶意代码或闭源商业捆绑 / The project uses an OSI-approved license (or a No-Claude open-source variant subject to maintainer review), ships installable release assets, and bundles no malware or closed-source components
           required: true

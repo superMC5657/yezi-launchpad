@@ -8,7 +8,7 @@ import {
   renderReport,
   verifySubmission,
 } from './verify-submission.mjs';
-import { deriveId, parseRepoUrl, platformsFromAssets } from './lib/shared.mjs';
+import { deriveId, detectNoClaudeLicense, isNoClaudeLicense, normalizeLicenseToken, parseRepoUrl, platformsFromAssets } from './lib/shared.mjs';
 
 function issueBody(values) {
   return Object.entries(FORM_HEADINGS)
@@ -146,4 +146,113 @@ test('端到端体检：仓库不存在时报错', async () => {
   const result = await verifySubmission(issueBody(VALID), { fetchImpl: fakeFetch({}) });
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((e) => e.includes('不存在')));
+});
+
+const MITNC_TEXT = `MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Permission is hereby granted, free of charge, to any person or entity — EXCEPT any Excluded Party defined below — obtaining a copy of this software.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+(a) "Excluded Party" means: Anthropic, PBC, Claude, ClaudeBot.`;
+
+test('detectNoClaudeLicense 识别 MITNC-1.0 及常见开源变体，拦截闭源与普通提及', () => {
+  assert.equal(detectNoClaudeLicense(MITNC_TEXT), 'MITNC-1.0');
+  assert.equal(
+    detectNoClaudeLicense('Apache License\nVersion 2.0\nNO CLAUDE EXCLUSION: Anthropic, PBC and Claude are excluded.'),
+    'APACHE-2.0-NO-CLAUDE',
+  );
+  assert.equal(
+    detectNoClaudeLicense('GNU GENERAL PUBLIC LICENSE\nVersion 3\nNo Claude Exclusion for Anthropic, PBC.'),
+    'GPL-3.0-NO-CLAUDE',
+  );
+  assert.equal(
+    detectNoClaudeLicense('Copyright 2026 EvilCorp. All rights reserved. Anthropic and Claude are prohibited.'),
+    '',
+    '无开源授权正文的闭源协议不得误判为 No-Claude',
+  );
+  assert.equal(
+    detectNoClaudeLicense('MIT License\nPermission is hereby granted, free of charge. A desktop client for Claude by Anthropic.'),
+    '',
+    '普通 MIT 项目仅提及 Claude 不得误判',
+  );
+  assert.equal(
+    detectNoClaudeLicense(
+      'GNU GENERAL PUBLIC LICENSE\nVersion 3\nA desktop client for Claude by Anthropic.\nSection 3: prohibiting further restrictions under this license.',
+    ),
+    '',
+    'GPL-3.0 标准正文含 prohibiting 且头部提及 Claude 时不得误判',
+  );
+  assert.equal(
+    detectNoClaudeLicense(
+      'Copyright 2026 EvilCorp. All rights reserved. This proprietary EULA is not MIT + No Claude and is not MITNC-1.0. Anthropic and Claude are prohibited.',
+    ),
+    '',
+    '闭源协议中否定提及 MITNC-1.0 不得误判',
+  );
+  assert.equal(
+    detectNoClaudeLicense('SPDX-License-Identifier: LicenseRef-MITNC-1.0\n'),
+    'MITNC-1.0',
+    '极简 SPDX 头声明应识别为 MITNC-1.0',
+  );
+  assert.equal(normalizeLicenseToken('LicenseRef-No-Claude'), 'NO-CLAUDE');
+  assert.equal(isNoClaudeLicense('LicenseRef-No-Claude'), true);
+});
+
+test('端到端体检：Codeberg/Gitea 与 GitLab 探测 No-Claude 时不发送 GitHub 请求头，且跳过纯空白 LICENSE', async () => {
+  const seenHeaders = [];
+  const fetchImpl = async (url, init = {}) => {
+    seenHeaders.push({ url: String(url), headers: init.headers || {} });
+    const u = String(url);
+    if (u.includes('/releases/latest')) {
+      return { ok: true, status: 200, json: async () => ({ tag_name: 'v1.0.0', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'app.AppImage' }] }) };
+    }
+    if (u.endsWith('/raw/LICENSE')) {
+      return { ok: true, status: 200, text: async () => '   \n\t  ' };
+    }
+    if (u.endsWith('/raw/LICENSE.md')) {
+      return { ok: true, status: 200, text: async () => MITNC_TEXT };
+    }
+    if (u.endsWith('/repos/pix/palette')) {
+      return {
+        ok: true, status: 200,
+        json: async () => ({
+          private: false, archived: false, fork: false, licenses: [], stars_count: 10, forks_count: 1,
+          description: 'Palette', owner: { avatar_url: 'https://codeberg.org/avatars/1', html_url: 'https://codeberg.org/pix' },
+        }),
+      };
+    }
+    return { ok: false, status: 404, json: async () => null, text: async () => '' };
+  };
+  const result = await verifySubmission(
+    issueBody({ ...VALID, repo_url: 'https://codeberg.org/pix/palette' }),
+    { token: 'ghs_secret_token', fetchImpl, nowIso: '2027-01-15T00:00:00.000Z' },
+  );
+  assert.equal(result.ok, true, result.errors.join('\n'));
+  assert.equal(result.item.license, 'MITNC-1.0');
+  const rawReq = seenHeaders.find((r) => r.url.endsWith('/raw/LICENSE.md'));
+  assert.ok(rawReq);
+  assert.equal(rawReq.headers.Authorization, undefined, '第三方托管源不得附带 GitHub token');
+  assert.equal(rawReq.headers['X-GitHub-Api-Version'], undefined, '第三方托管源不得附带 GitHub API 版本头');
+});
+
+test('端到端体检：GitHub 返回 NOASSERTION 时自动探测 MITNC-1.0 并放行等待人工审核', async () => {
+  const fetchImpl = fakeFetch({
+    '/releases/latest': { tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] },
+    '/repos/acme/hyper-term/license': { content: Buffer.from(MITNC_TEXT, 'utf8').toString('base64') },
+    '/repos/acme/hyper-term': {
+      private: false, archived: false, fork: false, license: { spdx_id: 'NOASSERTION' }, stargazers_count: 100, forks_count: 5,
+      description: 'GPU terminal', homepage: '', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
+    },
+  });
+  const result = await verifySubmission(issueBody(VALID), { fetchImpl, nowIso: '2027-01-15T00:00:00.000Z' });
+  assert.equal(result.ok, true, result.errors.join('\n'));
+  assert.equal(result.item.license, 'MITNC-1.0');
+  assert.ok(renderReport(result).includes('No-Claude'));
+});
+
+test('新增标准白名单协议（BSL-1.0 / 0BSD / MIT-0 / CC0-1.0）可通过体检', () => {
+  for (const license of ['BSL-1.0', '0BSD', 'MIT-0', 'CC0-1.0']) {
+    assert.deepEqual(evaluateRepo(fakeFacts({ license })).errors, [], license);
+  }
 });

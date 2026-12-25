@@ -102,10 +102,13 @@ test('data: 与 http:// 图标被拦截', () => {
   assert.ok(validateLaunchpad(manifest([makeItem({ icon: 'http://x/i.png' })])).some((e) => e.includes('.icon')));
 });
 
-test('非 OSI 协议（BUSL-1.1 / NOASSERTION）被拦截', () => {
+test('非受支持协议（BUSL-1.1 / NOASSERTION）被拦截，新增标准协议与 No-Claude 通过', () => {
   for (const license of ['BUSL-1.1', 'NOASSERTION']) {
     const errors = validateLaunchpad(manifest([makeItem({ license })]));
     assert.ok(errors.some((e) => e.includes('OSI')), license);
+  }
+  for (const license of ['BSL-1.0', '0BSD', 'MIT-0', 'CC0-1.0', 'MITNC-1.0', 'APACHE-2.0-NO-CLAUDE']) {
+    assert.deepEqual(validateLaunchpad(manifest([makeItem({ license })])), [], license);
   }
 });
 

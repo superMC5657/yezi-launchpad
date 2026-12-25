@@ -37,8 +37,8 @@ import {
   isActivePin,
   isDelisted,
   isIsoUtc,
+  isLaunchpadAllowedLicense,
   isPendingPin,
-  isOsiLicense,
   normalizeInvite,
   isoNow,
   sortItems,
@@ -146,7 +146,7 @@ export function validateLaunchSource(entry, expectedRelPath = null) {
     }
   }
   if (!CATEGORY_KEYS.includes(entry.category)) errors.push(`category: 非标准分类 ${entry.category}`);
-  if (!isOsiLicense(entry.license)) errors.push(`license: ${entry.license} 不在 OSI 白名单`);
+  if (!isLaunchpadAllowedLicense(entry.license)) errors.push(`license: ${entry.license} 不在 OSI / 受支持协议白名单`);
   if (!Array.isArray(entry.platforms) || entry.platforms.length === 0) {
     errors.push('platforms: 必须是非空数组');
   } else {
