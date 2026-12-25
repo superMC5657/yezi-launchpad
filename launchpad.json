@@ -1,9 +1,44 @@
 {
   "version": 1,
-  "generated_at": "2026-12-25T06:03:21Z",
+  "generated_at": "2026-12-25T15:34:50Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
+    {
+      "id": "xxf1113/toppeek",
+      "name": "TopPeek",
+      "owner": "xxf1113",
+      "repo": "TopPeek",
+      "forge": "github",
+      "forge_host": "github.com",
+      "icon": "",
+      "icon_bg": "",
+      "description": "Lightweight Windows 11 top-hover web panel written in Rust, reusing Microsoft Edge login state",
+      "maker_note": "极致轻量的鼠标悬停网页面板，tab 快速切换，截图自动跳转 AI 对话框",
+      "maker": {
+        "login": "xxf1113",
+        "avatar_url": "https://avatars.githubusercontent.com/u/123087256?v=4",
+        "html_url": "https://github.com/xxf1113"
+      },
+      "category": "office",
+      "category_name": "办公协同",
+      "license": "MIT",
+      "latest_version": "v1.6.2",
+      "platforms": [
+        "windows"
+      ],
+      "stars": 6,
+      "stars_7d_delta": 0,
+      "forks": 0,
+      "launched_at": "2026-12-25T15:33:18Z",
+      "latest_release_at": "2026-12-25T14:35:24Z",
+      "discussion_repo": "superMC5657/yezi-launchpad",
+      "discussion_number": 14,
+      "discussion_node_id": "D_kwDOV4ZaOs4AsjWl",
+      "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/14",
+      "discussion_comments_count": 0,
+      "discussion_upvotes": 0
+    },
     {
       "id": "langeheris/open-realtimeasr-ui",
       "name": "ORI语音输入法",
