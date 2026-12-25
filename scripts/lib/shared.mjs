@@ -31,17 +31,18 @@ export function isDelisted(entry) {
   return Boolean(entry && entry.delisted && typeof entry.delisted === 'object' && !Array.isArray(entry.delisted));
 }
 
-/** 登录名是否为条目作者（首次投稿人 `submitted_by` 或仓库所有者 `maker.login`，大小写不敏感）。 */
+/** 仅用于展示申请人与条目的关系，不用于授权。 */
 export function isMaker(entry, login) {
   const who = String(login || '').toLowerCase();
   if (!who || !entry) return false;
-  return [entry.submitted_by, entry.maker?.login].some((v) => typeof v === 'string' && v.toLowerCase() === who);
+  return entry.submitted_by?.toLowerCase() === who || isRepoOwner(entry, login);
 }
 
-/** 登录名是否为仓库所有者 `maker.login`（大小写不敏感）；只有所有者能自助下架 / 恢复，代投稿人不算。 */
+/** GitHub Issue 只能证明 GitHub 身份，不能证明其他托管源的同名账号。 */
 export function isRepoOwner(entry, login) {
   const who = String(login || '').toLowerCase();
-  return Boolean(who && typeof entry?.maker?.login === 'string' && entry.maker.login.toLowerCase() === who);
+  return Boolean(who && entry?.forge === 'github' && entry.forge_host === 'github.com' &&
+    entry.owner?.toLowerCase() === who && entry.maker?.login?.toLowerCase() === who);
 }
 
 /** 托管源 → 默认主机。 */
@@ -67,115 +68,10 @@ export const CATEGORIES = [
 ];
 export const CATEGORY_KEYS = CATEGORIES.map((c) => c.key);
 
-/** YeZi `[license_gate]` 41 项标准开源协议 SPDX 白名单（大写归一，与客户端 config/yezi.toml 同序同值）。 */
-export const OSI_LICENSES = [
-  'MIT', 'ISC', 'APACHE-2.0', 'APACHE-1.1',
-  'GPL-2.0', 'GPL-2.0-ONLY', 'GPL-2.0-OR-LATER', 'GPL-3.0', 'GPL-3.0-ONLY', 'GPL-3.0-OR-LATER',
-  'LGPL-2.0', 'LGPL-2.0-ONLY', 'LGPL-2.0-OR-LATER', 'LGPL-2.1', 'LGPL-2.1-ONLY', 'LGPL-2.1-OR-LATER',
-  'LGPL-3.0', 'LGPL-3.0-ONLY', 'LGPL-3.0-OR-LATER',
-  'AGPL-3.0', 'AGPL-3.0-ONLY', 'AGPL-3.0-OR-LATER',
-  'BSD-2-CLAUSE', 'BSD-3-CLAUSE', 'MPL-2.0', 'MPL-1.1', 'MPL-1.0', 'MS-PL', 'MS-RL',
-  'UNLICENSE', 'ZLIB', 'ARTISTIC-2.0', 'EPL-1.0', 'EPL-2.0', 'CDDL-1.0', 'OSL-3.0', 'AFL-3.0',
-  'BSL-1.0', '0BSD', 'MIT-0', 'CC0-1.0',
-];
-const OSI_SET = new Set(OSI_LICENSES);
-
-/** 需维护者人工复核的 No-Claude 特殊协议规范标识（非 OSI 标准协议）。 */
-export const NO_CLAUDE_LICENSES = [
-  'MITNC-1.0',
-  'APACHE-2.0-NO-CLAUDE',
-  'GPL-3.0-NO-CLAUDE',
-  'GPL-2.0-NO-CLAUDE',
-  'AGPL-3.0-NO-CLAUDE',
-  'BSD-NO-CLAUDE',
-  'NO-CLAUDE',
-];
-const NO_CLAUDE_SET = new Set(NO_CLAUDE_LICENSES);
-
-/** 协议名归一（与 YeZi 客户端 `normalize_license_token` 同口径）。 */
-export function normalizeLicenseToken(raw) {
-  let s = String(raw ?? '').trim().toUpperCase().replace(/[ _]/g, '-');
-  if (s.endsWith('+')) {
-    s = s.slice(0, -1);
-    if (!s.endsWith('-OR-LATER')) s += '-OR-LATER';
-  }
-  if (s === 'LICENSEREF-MITNC-1.0' || s === 'MITNC') return 'MITNC-1.0';
-  if (s === 'LICENSEREF-NO-CLAUDE') return 'NO-CLAUDE';
-  return s;
-}
-
-export function isOsiLicense(spdx) {
-  return typeof spdx === 'string' && OSI_SET.has(normalizeLicenseToken(spdx));
-}
-
-export function isNoClaudeLicense(spdx) {
-  return typeof spdx === 'string' && NO_CLAUDE_SET.has(normalizeLicenseToken(spdx));
-}
-
-export function isLaunchpadAllowedLicense(spdx) {
-  return isOsiLicense(spdx) || isNoClaudeLicense(spdx);
-}
-
-function detectNoClaudeBaseGrant(sample) {
-  if (/gnu\s+affero\s+general\s+public\s+license/i.test(sample) && /version\s+3/i.test(sample)) {
-    return 'AGPL-3.0-NO-CLAUDE';
-  }
-  if (/gnu\s+general\s+public\s+license/i.test(sample) && /version\s+3/i.test(sample)) {
-    return 'GPL-3.0-NO-CLAUDE';
-  }
-  if (/gnu\s+general\s+public\s+license/i.test(sample) && /version\s+2/i.test(sample)) {
-    return 'GPL-2.0-NO-CLAUDE';
-  }
-  if (/apache\s+license/i.test(sample) && /version\s+2\.0/i.test(sample)) {
-    return 'APACHE-2.0-NO-CLAUDE';
-  }
-  if (/redistribution\s+and\s+use\s+in\s+source\s+and\s+binary\s+forms/i.test(sample)) {
-    return 'BSD-NO-CLAUDE';
-  }
-  if (/permission\s+is\s+hereby\s+granted,\s*free\s+of\s+charge/i.test(sample)) {
-    return 'MITNC-1.0';
-  }
-  return '';
-}
-
-/**
- * 从仓库原始 LICENSE 文本中识别 No-Claude 特殊协议（如 MITNC-1.0 及常见开源协议变体）。
- * 除明确的 `SPDX-License-Identifier` 声明行外，须同时具备可识别的开源授权正文与明确的 Anthropic/Claude 排除条款，
- * 避免闭源 EULA 或正文中自带 `prohibit` 的普通 GPL 项目被误判。
- */
-export function detectNoClaudeLicense(text) {
-  if (typeof text !== 'string' || !text.trim()) return '';
-  const sample = text.slice(0, 65536);
-  const grant = detectNoClaudeBaseGrant(sample);
-
-  // 1. 明确的 SPDX 头声明（独立行，避免被闭源正文里的否定句误触发）
-  if (/^\s*spdx-license-identifier:\s*licenseref-mitnc-1\.0\b/im.test(sample)) {
-    return 'MITNC-1.0';
-  }
-  if (/^\s*spdx-license-identifier:\s*licenseref-no-claude\b/im.test(sample)) {
-    return grant || 'NO-CLAUDE';
-  }
-
-  // 2. 无 SPDX 头时，必须同时具备可识别的开源授权正文与明确的 Anthropic/Claude 排除条款
-  if (!grant) return '';
-  const hasAnthropic = /\banthropic\b/i.test(sample);
-  const hasClaude = /\bclaude(?:bot|-web|-user|-searchbot|\s+code)?\b/i.test(sample);
-  if (!hasAnthropic && !hasClaude) return '';
-
-  const hasExplicitTag =
-    /(?<!\bnot\s+)\bmit\s*\+\s*no[\s-]+claude\b/i.test(sample) ||
-    /(?<!\bnot\s+)(?:licenseref-)?\bmitnc-1\.0\b/i.test(sample);
-  const hasExclusion =
-    hasExplicitTag ||
-    /\bno[\s-]+claude\s+exclusion\b/i.test(sample) ||
-    (hasAnthropic && /\bexcluded\s+part(?:y|ies)\b/i.test(sample)) ||
-    (hasAnthropic && /(?<!\bnot\s+)\b(?:no[\s-]+claude|without[\s-]+claude)\b/i.test(sample)) ||
-    /(?:no\s+license|not\s+granted|excluded|except|without|prohibited?\s+from)[\s\S]{0,120}\b(?:anthropic|claude)\b/i.test(sample) ||
-    /\b(?:anthropic|claude)\b[\s\S]{0,120}(?:is\s+excluded|are\s+excluded|excluded\s+part(?:y|ies)|no\s+license|not\s+granted|not\s+permitted|prohibited)/i.test(sample);
-  if (!hasExclusion) return '';
-
-  return grant;
-}
+export {
+  OSI_LICENSES, NO_CLAUDE_LICENSES, normalizeLicenseToken, matchOsiName,
+  isOsiLicense, isNoClaudeLicense, isLaunchpadAllowedLicense, detectNoClaudeLicense,
+} from './license.mjs';
 
 /** `(forge, forge_host, owner, repo)` → 规范标识（小写）。 */
 export function deriveId({ forge, forge_host, owner, repo }) {
@@ -191,25 +87,30 @@ const SEGMENT = /^[A-Za-z0-9_.-]+$/;
 
 /** 解析 https 仓库地址 → `{ forge, forge_host, owner, repo }`；不识别返回 `null`。 */
 export function parseRepoUrl(raw) {
+  const input = String(raw || '').trim();
+  // URL 构造器会提前折叠点段和反斜线，不能让其改变目标仓库。
+  if (/\\|\/(?:\.|%2e){1,2}(?=\/|$)/i.test(input.split(/[?#]/)[0])) return null;
   let url;
   try {
-    url = new URL(String(raw || '').trim());
+    url = new URL(input);
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:') return null;
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
   const host = url.hostname.toLowerCase();
-  const parts = url.pathname.replace(/\.git$/i, '').split('/').filter(Boolean);
-  if (parts.length < 2) return null;
-  const [owner, repo] = parts;
-  if (!SEGMENT.test(owner) || !SEGMENT.test(repo) || owner.startsWith('.') || repo.startsWith('.')) return null;
+  if (!SEGMENT.test(host) || host.startsWith('.')) return null;
   let forge = Object.keys(FORGE_HOSTS).find((f) => FORGE_HOSTS[f] === host);
   if (!forge) {
     if (host.includes('gitlab')) forge = 'gitlab';
     else if (host.includes('gitea') || host.includes('forgejo')) forge = 'gitea';
     else return null;
   }
-  return { forge, forge_host: host, owner, repo };
+  const pathname = forge === 'gitlab' ? url.pathname.split('/-/')[0] : url.pathname;
+  const parts = pathname.slice(1).replace(/\/$/, '').split('/');
+  if (forge !== 'gitlab') parts.length = Math.min(2, parts.length);
+  const repo = parts.pop().replace(/\.git$/i, '');
+  if (!parts.length || [...parts, repo].some((part) => !SEGMENT.test(part) || part.startsWith('.'))) return null;
+  return { forge, forge_host: host, owner: parts.join('/'), repo };
 }
 
 /** 发布资产文件名 → 平台集合（与客户端/目录仓同口径的后缀规则）。 */

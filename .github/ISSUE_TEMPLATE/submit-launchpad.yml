@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        提交后机器人会体检仓库（公开、OSI 协议、Release 安装包），通过后自动生成 PR，由维护者审核合并后上架。
-        After the bot checks your repository (public, OSI license, release assets) it opens a PR; a maintainer reviews and merges it to publish.
+        机器人会检查公开仓库、受支持的协议和 Release 安装包。通过后生成 PR，由维护者审核合并。支持白名单内的 OSI 协议和 CC0-1.0，No-Claude 特殊协议须人工核对原文。
+        The bot checks your public repository, license and release assets before opening a PR for maintainer review. Listed OSI licenses and CC0-1.0 are supported. No-Claude variants require manual review of the license text.
 
         - 已上架的作品再提交一次即为**更新资料**；已下架的作品提交后会带着新资料恢复上架。
         - Submitting again updates a listed launch, or relists a delisted one.
@@ -123,5 +123,5 @@ body:
     attributes:
       label: 开源承诺 / FLOSS confirmation
       options:
-        - label: 项目采用 OSI 认证开源协议（或 No-Claude 等开源变体，需维护者人工核对），提供可直接下载安装的 Release 构建资产，且不含恶意代码或闭源商业捆绑 / The project uses an OSI-approved license (or a No-Claude open-source variant subject to maintainer review), ships installable release assets, and bundles no malware or closed-source components
+        - label: 项目采用广场支持的协议（OSI 白名单、CC0-1.0 或须人工核对的 No-Claude 变体），提供可直接下载安装的 Release 构建资产，且不含恶意代码或闭源商业捆绑 / The project uses a supported license (listed OSI license, CC0-1.0 or a No-Claude variant subject to review), ships installable release assets, and bundles no malware or closed-source components
           required: true

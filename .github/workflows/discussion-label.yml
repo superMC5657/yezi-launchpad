@@ -1,7 +1,7 @@
 name: Discussion Label
 
 # 讨论帖上的 launchpad-delist 标签即下架开关：维护者贴上 = 下架，摘掉 = 体检后恢复。
-# 直接提交 main 并编译 launchpad.json（维护者改标签本身就是审批，不再走 PR）；非维护者的改动被还原。
+# 需复核协议时贴回标签并提示申请恢复 PR。其余有效操作直接提交 main 并编译，非维护者的改动被还原。
 
 on:
   discussion:
@@ -47,7 +47,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add launches/ launchpad.json
           git commit -m "$(cat commit.txt) [skip ci]"
-          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; [ "$i" = 3 ] && exit 1; done
+          bash .github/scripts/push-checked-change.sh
       - name: Reply in discussion
         if: hashFiles('reply.md') != ''
         run: node scripts/discussion-label.mjs --comment "$N" --body-file reply.md

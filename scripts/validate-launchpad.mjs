@@ -6,7 +6,7 @@
  * 1. items.id 全局唯一，且等于 (forge, forge_host, owner, repo) 推导的规范标识；
  * 2. pinned.id 不重复且全部引用 items；pinned 至多 4 条；
  * 3. 时间字段均为合法 ISO-8601 UTC；
- * 4. 协议命中 YeZi 41 项标准开源协议白名单或受支持的 No-Claude 协议；图标仅允许空串或 https://；maker_note 单行 1..=140 字符。
+ * 4. 协议命中广场白名单或受支持的 No-Claude 协议；图标仅允许空串或 https://；maker_note 单行 1..=140 字符。
  *
  * 用法：node scripts/validate-launchpad.mjs [path/to/launchpad.json]
  * 无参数时校验仓库根 launchpad.json；出错时逐条打印并以退出码 1 结束。

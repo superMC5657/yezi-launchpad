@@ -1,3 +1,4 @@
+import { fakeForge as fakeFetch, MIT_TEXT } from './test-fixtures.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,6 +8,8 @@ import { DELIST_FORM_HEADINGS, handleDelist, handleSubmission, pinDays } from '.
 import { FORM_HEADINGS } from './verify-submission.mjs';
 import { buildManifest, loadAndValidateSources } from './build-launchpad.mjs';
 import { validateLaunchpad } from './validate-launchpad.mjs';
+import { handleDiscussionLabel } from './discussion-label.mjs';
+import { parseRepoUrl, deriveId } from './lib/shared.mjs';
 
 const NOW = Date.parse('2027-01-15T00:00:00Z');
 const FILE = ['acme', 'hyper-term.json'];
@@ -35,17 +38,7 @@ const delistBody = (action, note = '') =>
     note: note || '_No response_',
   });
 
-function fakeFetch({ archived = false, stars = 42 } = {}) {
-  return async (url) => {
-    const json = String(url).includes('/releases/latest')
-      ? { tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] }
-      : {
-          private: false, archived, fork: false, license: { spdx_id: 'MIT' }, stargazers_count: stars, forks_count: 1,
-          description: 'GPU terminal', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
-        };
-    return { ok: true, status: 200, json: async () => json };
-  };
-}
+const MITNC = 'MIT + NO CLAUDE License (MITNC-1.0)\nPermission is hereby granted, free of charge.\nNO CLAUDE EXCLUSION: Anthropic, PBC and Claude.';
 
 function withDir(fn) {
   return async () => {
@@ -76,6 +69,29 @@ test('新投稿写入真源并生成带 Closes 的 PR，不合并', withDir(asyn
   const src = read(dir);
   assert.equal(src.submitted_by, 'acme');
   assert.equal(src.launched_at, '2027-01-15T00:00:00Z');
+}));
+
+test('协议扩容后缺失或闭源仍不建 PR，新增协议投稿建 PR，作者自助恢复规则不变', withDir(async (dir) => {
+  const submit = (license, licenseText) => run(handleSubmission, dir, submitBody(), { fetchImpl: fakeFetch({ license, licenseText }) });
+  for (const license of [null, { spdx_id: 'NOASSERTION' }, { spdx_id: 'LicenseRef-Proprietary' }]) {
+    const blocked = await submit(license);
+    assert.equal(blocked.prTitle, undefined);
+    assert.match(blocked.reply, /协议/);
+    assert.equal(fs.existsSync(path.join(dir, ...FILE)), false);
+  }
+  const added = await submit({ spdx_id: 'MulanPSL-2.0' }, 'SPDX-License-Identifier: MulanPSL-2.0');
+  assert.equal(added.action, 'add');
+  assert.ok(added.prTitle);
+  assert.equal(added.commitMsg, undefined);
+  assert.equal(read(dir).license, 'MulanPSL-2.0');
+  assert.deepEqual(loadAndValidateSources(dir, { nowMs: NOW }).errors, []);
+  await run(handleDelist, dir, delistBody('delist'));
+  const restored = await run(handleDelist, dir, delistBody('relist'), {
+    fetchImpl: fakeFetch({ license: { spdx_id: 'PostgreSQL' }, licenseText: 'SPDX-License-Identifier: PostgreSQL' }),
+  });
+  assert.equal(restored.prTitle, undefined);
+  assert.ok(restored.commitMsg);
+  assert.equal(read(dir).license, 'PostgreSQL');
 }));
 
 test('邀请链接按平台校验，更新走 PR，留空保留原值', withDir(async (dir) => {
@@ -234,23 +250,7 @@ test('组织仓库：公开成员可自助下架，非成员走 PR', withDir(asy
 }));
 
 test('No-Claude（MITNC-1.0）投稿通过体检生成 PR，并在 PR 正文提醒维护者人工核对', withDir(async (dir) => {
-  const mitnc = 'MIT + NO CLAUDE License (MITNC-1.0)\nPermission is hereby granted, free of charge.\nNO CLAUDE EXCLUSION: Anthropic, PBC and Claude.';
-  const mitncFetch = async (url) => {
-    const u = String(url);
-    if (u.includes('/releases/latest')) {
-      return { ok: true, status: 200, json: async () => ({ tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] }) };
-    }
-    if (u.includes('/repos/acme/hyper-term/license')) {
-      return { ok: true, status: 200, json: async () => ({ content: Buffer.from(mitnc, 'utf8').toString('base64') }) };
-    }
-    return {
-      ok: true, status: 200,
-      json: async () => ({
-        private: false, archived: false, fork: false, license: { spdx_id: 'NOASSERTION' }, stargazers_count: 42, forks_count: 1,
-        description: 'GPU terminal', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
-      }),
-    };
-  };
+  const mitncFetch = fakeFetch({ license: { spdx_id: 'NOASSERTION' }, licenseText: MITNC });
   const out = await run(handleSubmission, dir, submitBody(), { fetchImpl: mitncFetch });
   assert.equal(out.action, 'add');
   assert.equal(read(dir).license, 'MITNC-1.0');
@@ -263,26 +263,211 @@ test('作者自助下架后将协议改为 No-Claude 再申请恢复：不得直
   await run(handleSubmission, dir, submitBody());
   assert.equal(read(dir).license, 'MIT');
   await run(handleDelist, dir, delistBody('delist'));
-  const mitnc = 'MIT + NO CLAUDE License (MITNC-1.0)\nPermission is hereby granted, free of charge.\nNO CLAUDE EXCLUSION: Anthropic, PBC and Claude.';
-  const mitncFetch = async (url) => {
-    const u = String(url);
-    if (u.includes('/releases/latest')) {
-      return { ok: true, status: 200, json: async () => ({ tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] }) };
-    }
-    if (u.includes('/repos/acme/hyper-term/license')) {
-      return { ok: true, status: 200, json: async () => ({ content: Buffer.from(mitnc, 'utf8').toString('base64') }) };
-    }
-    return {
-      ok: true, status: 200,
-      json: async () => ({
-        private: false, archived: false, fork: false, license: { spdx_id: 'NOASSERTION' }, stargazers_count: 42, forks_count: 1,
-        description: 'GPU terminal', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
-      }),
-    };
-  };
+  const mitncFetch = fakeFetch({ license: { spdx_id: 'NOASSERTION' }, licenseText: MITNC });
   const up = await run(handleDelist, dir, delistBody('relist'), { fetchImpl: mitncFetch });
   assert.equal(up.commitMsg, undefined, 'No-Claude 恢复不得绕过人工审核直推 main');
   assert.ok(up.prTitle, '应生成 PR 等待维护者合并');
   assert.ok(up.prBody.includes('No-Claude'), 'PR 正文须提醒人工核对');
   assert.equal(read(dir).license, 'MITNC-1.0', '恢复时须同步更新真源中的协议字段');
+}));
+
+test('上游只识别 MIT 时，更新、置顶和带资料恢复仍检查附加限制', withDir(async (dir) => {
+  await run(handleSubmission, dir, submitBody());
+  const opts = { fetchImpl: fakeFetch({ licenseText: 'SPDX-License-Identifier: MIT\n' + MITNC }) };
+  const update = await run(handleSubmission, dir, submitBody({ launch_tier: 'spotlight-7d' }), opts);
+  assert.equal(update.action, 'update');
+  assert.match(update.prBody, /No-Claude/);
+  assert.match(update.prBody, /赞助凭证/);
+  assert.equal(read(dir).pin.pin_days, 7);
+  const down = await run(handleDelist, dir, delistBody('delist'));
+  assert.ok(down.commitMsg, '特殊协议作者仍可自助下架');
+  const restored = await run(handleSubmission, dir, submitBody({ maker_note: '重新上架' }), opts);
+  assert.equal(restored.action, 'relist');
+  assert.match(restored.prBody, /No-Claude/);
+  assert.equal(restored.commitMsg, undefined);
+  assert.equal(read(dir).pin.pin_days, 7);
+  assert.equal(read(dir).pin.pin_until, undefined);
+}));
+
+test('作者与组织公开成员恢复时，同样检查普通标识下的附加条款和未取得的正文', withDir(async (dir) => {
+  await run(handleSubmission, dir, submitBody({ launch_tier: 'spotlight-7d' }));
+  await run(handleDelist, dir, delistBody('delist'));
+  const before = read(dir);
+  for (const author of ['acme', 'bob']) {
+    for (const licenseText of [MITNC, null]) {
+      const fetchImpl = async (url) => url.includes('/public_members/')
+        ? new Response(null, { status: 204 }) : fakeFetch({ licenseText })(url);
+      const up = await run(handleDelist, dir, delistBody('relist'), { author, fetchImpl, write: false });
+      assert.equal(up.commitMsg, undefined);
+      assert.match(up.prBody, licenseText ? /MITNC-1.0/ : /未取得 LICENSE/);
+      assert.match(up.reply, /人工/);
+    }
+  }
+  assert.deepEqual(read(dir), before);
+}));
+
+test('原协议为 No-Claude 时，移除限制也须复核，自助和带资料恢复均提示变化', withDir(async (dir) => {
+  await run(handleSubmission, dir, submitBody(), { fetchImpl: fakeFetch({ licenseText: MITNC }) });
+  await run(handleDelist, dir, delistBody('delist'));
+  for (const [handler, body] of [[handleSubmission, submitBody()], [handleDelist, delistBody('relist')]]) {
+    const out = await run(handler, dir, body, { write: false });
+    assert.equal(out.action, 'relist');
+    assert.equal(out.commitMsg, undefined);
+    assert.match(out.prBody, /原协议.*MITNC-1.0.*No-Claude.*MIT/);
+    assert.match(out.reply, /人工核对协议变更/);
+  }
+  assert.ok(read(dir).delisted);
+}));
+
+test('Gitea 与 Codeberg 多协议顺序不影响审核，未知混合授权不得建 PR', withDir(async (dir) => {
+  for (const host of ['gitea.com', 'codeberg.org']) {
+    const repo_url = 'https://' + host + '/acme/hyper-term';
+    const body = (action) => form(DELIST_FORM_HEADINGS, { repo_url, action });
+    const opts = (licenses) => ({ fetchImpl: fakeFetch({ licenses }) });
+    await run(handleSubmission, dir, submitBody({ repo_url, launch_tier: 'spotlight-7d' }), opts(['MIT']));
+    await run(handleDelist, dir, body('delist'));
+    for (const licenses of [['MIT', 'LicenseRef-MITNC-1.0'], ['MITNC-1.0', 'MIT']]) {
+      const up = await run(handleDelist, dir, body('relist'), { ...opts(licenses), write: false });
+      assert.equal(up.commitMsg, undefined);
+      assert.match(up.prBody, /MITNC-1.0/);
+    }
+    const blocked = await run(handleDelist, dir, body('relist'), opts(['MIT', 'Proprietary']));
+    assert.equal(blocked.commitMsg, undefined);
+    assert.equal(blocked.prTitle, undefined);
+    assert.match(blocked.reply, /闭源/);
+    const ok = await run(handleDelist, dir, body('relist'), opts(['MIT']));
+    assert.equal(ok.commitMsg, undefined);
+    assert.match(ok.prBody, /核对申请人身份/);
+  }
+}));
+
+test('闭源试用、歧义声明、读文件失败均停在 Issue，不改真源', withDir(async (dir) => {
+  const bad = [
+    'Proprietary EULA. Permission is hereby granted, free of charge, for a 30-day trial only. Claude is supported. Redistribution is prohibited.',
+    'SPDX-License-Identifier: LicenseRef-MITNC-1.0-Commercial',
+    'SPDX-License-Identifier: LicenseRef-No-Claude OR LicenseRef-Proprietary',
+    'SPDX-License-Identifier: LicenseRef-No-Claude\nSPDX-License-Identifier: MIT',
+  ];
+  for (const licenseText of bad) {
+    const out = await run(handleSubmission, dir, submitBody(), {
+      fetchImpl: fakeFetch({ license: { spdx_id: 'NOASSERTION' }, licenseText }),
+    });
+    assert.equal(out.prTitle, undefined);
+    assert.equal(out.commitMsg, undefined);
+    assert.match(out.reply, /协议/);
+    assert.equal(fs.existsSync(path.join(dir, ...FILE)), false);
+  }
+  await run(handleSubmission, dir, submitBody());
+  await run(handleDelist, dir, delistBody('delist'));
+  const before = read(dir);
+  const fetchImpl = (url) => url.endsWith('/license') ? new Response(null, { status: 403 }) : fakeFetch()(url);
+  const out = await run(handleDelist, dir, delistBody('relist'), { fetchImpl });
+  assert.equal(out.commitMsg, undefined);
+  assert.equal(out.prTitle, undefined);
+  assert.match(out.reply, /协议文件读取失败/);
+  assert.deepEqual(read(dir), before);
+}));
+
+for (const host of ['github.com', 'gitlab.com', 'codeberg.org', 'gitea.com']) {
+  test(host + ' 多文件投稿和恢复检查全部声明，GitHub 身份仅在本平台有效', withDir(async (dir) => {
+    const repo_url = 'https://' + host + '/acme/hyper-term';
+    const coord = parseRepoUrl(repo_url);
+    const delist = (action) => form(DELIST_FORM_HEADINGS, { repo_url, action });
+    const options = (files) => ({ fetchImpl: fakeFetch({ files, licenses: ['MIT'] }) });
+    const good = options({ 'CoPyInG.Md': MIT_TEXT });
+    const special = options({ LICENSE: MIT_TEXT, 'LICENSE.md': '# SPDX-License-Identifier: LicenseRef-MITNC-1.0' });
+    const added = await run(handleSubmission, dir, submitBody({ repo_url, launch_tier: 'spotlight-7d' }), good);
+    assert.equal(added.action, 'add', added.reply);
+    assert.doesNotMatch(added.prBody, /No-Claude/);
+    const update = await run(handleSubmission, dir, submitBody({ repo_url }), { ...special, write: false });
+    assert.equal(update.action, 'update');
+    assert.match(update.prBody, /MITNC-1.0/);
+    const delisted = await run(handleDelist, dir, delist('delist'), good);
+    assert.equal(Boolean(delisted.commitMsg), coord.forge === 'github');
+    const down = () => loadAndValidateSources(dir, { nowMs: NOW }).entries[0].data;
+    const before = down();
+    assert.equal(before.id, deriveId(coord));
+    assert.equal(Boolean(before.delisted.by_owner), coord.forge === 'github');
+    assert.equal(before.pin.pin_days, 7);
+    for (const [opts, expected] of [
+      [special, 'review'],
+      [options({ LICENSE: MIT_TEXT, 'LICENSE-NO-CLAUDE': 'No rights are granted to Anthropic.' }), 'review'],
+      [options({ LICENSE: MIT_TEXT, 'LICENSE-MITNC': MITNC }), 'review'],
+      [options({ LICENSE: MIT_TEXT, 'LICENSE.no-claude.md': MITNC }), 'review'],
+      [options({ license: MIT_TEXT + '\nUse by Anthropic or Claude is prohibited.' }), 'review'],
+      [options({ LICENSE: MIT_TEXT + '\nUse is subject to supplemental terms.' }), 'review'],
+      [options({ LICENSE: MIT_TEXT, 'COPYING.LESSER': 'GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007' }), 'reject'],
+      [options({ LICENSE: MIT_TEXT, 'LICENCE-Extra.txt': 'Trial use only.' }), 'reject'],
+      [options({ LICENSE: 'See LICENSE.md for the terms.', 'LICENSE.md': MITNC }), 'review'],
+      [options({ LICENSE: MIT_TEXT + '\nAnthropic, PBC may not use this software.' }), 'review'],
+      [options({ LICENSE: 'Please sign in to read this file.' }), 'review'],
+      [options({ LICENSE: MIT_TEXT, 'LICENCE.txt': 'SPDX-License-Identifier: Apache-2.0' }), 'reject'],
+      [options({ LICENSE: MIT_TEXT, COPYING: 'SPDX-License-Identifier: MIT\nThis software is proprietary.' }), 'reject'],
+    ]) {
+      const up = await run(handleDelist, dir, delist('relist'), { ...opts, write: false });
+      assert.equal(up.commitMsg, undefined);
+      if (expected === 'review') assert.match(up.prBody, /人工核对/);
+      else {
+        assert.equal(up.prTitle, undefined);
+        assert.match(up.reply, /协议/);
+      }
+      const label = await handleDiscussionLabel({ entry: before, actor: 'maint', authorized: true, hasLabel: false, ...opts });
+      assert.equal(label.action, 'none');
+      assert.equal(label.next, undefined);
+      assert.equal(label.wantLabel, true);
+    }
+    assert.deepEqual(down(), before);
+    const restored = await run(handleDelist, dir, delist('relist'), good);
+    assert.equal(Boolean(restored.commitMsg), coord.forge === 'github', restored.reply);
+    if (coord.forge !== 'github') assert.match(restored.prBody, /核对申请人身份/);
+    const label = await handleDiscussionLabel({ entry: before, actor: 'maint', authorized: true, hasLabel: false, ...good });
+    assert.equal(label.action, 'relist');
+    assert.deepEqual(down().pin, before.pin);
+    assert.equal(down().delisted, undefined);
+  }));
+}
+
+test('GitLab 子组从投稿到恢复沿用同一真源，自托管同名 ID 不得覆盖', withDir(async (dir) => {
+  const repo_url = 'https://gitlab.com/gitlab.example.org/team/sub/tool';
+  const other = 'https://gitlab.example.org/team/sub/tool';
+  const added = await run(handleSubmission, dir, submitBody({ repo_url }));
+  assert.equal(added.action, 'add', added.reply);
+  const id = deriveId(parseRepoUrl(repo_url));
+  const schema = JSON.parse(fs.readFileSync(new URL('../schema/launchpad.schema.json', import.meta.url), 'utf8'));
+  const idPattern = schema.$defs.item.properties.id.pattern;
+  assert.match(id, new RegExp(idPattern));
+  assert.equal(deriveId(parseRepoUrl(other)), id);
+  const readEntry = () => JSON.parse(fs.readFileSync(path.join(dir, 'gitlab/gitlab.example.org/team/sub/tool.json')));
+  const before = readEntry();
+  const delist = (url, action) => form(DELIST_FORM_HEADINGS, { repo_url: url, action });
+  for (const blocked of [
+    await run(handleSubmission, dir, submitBody({ repo_url: other })),
+    await run(handleDelist, dir, delist(other, 'delist')),
+  ]) {
+    assert.equal(blocked.prTitle, undefined);
+    assert.equal(blocked.commitMsg, undefined);
+    assert.match(blocked.reply, /绑定其他仓库/);
+  }
+  assert.deepEqual(readEntry(), before);
+  await run(handleDelist, dir, delist(repo_url, 'delist'));
+  const up = await run(handleDelist, dir, delist(repo_url, 'relist'), {
+    fetchImpl: fakeFetch({ files: { LICENSE: MIT_TEXT, 'NO-CLAUDE.md': 'Anthropic must not use this code.' } }),
+  });
+  assert.match(up.prBody, /MITNC-1.0/);
+  assert.equal(up.commitMsg, undefined);
+  assert.equal(readEntry().license, 'MITNC-1.0');
+  assert.deepEqual(loadAndValidateSources(dir).errors, []);
+}));
+
+test('旧记录里的同名用户、代投稿人和 by_owner 均不能证明第三方托管源身份', withDir(async (dir) => {
+  const repo_url = 'https://codeberg.org/acme/hyper-term';
+  const opts = { fetchImpl: fakeFetch({ licenses: ['MIT'] }) };
+  await run(handleSubmission, dir, submitBody({ repo_url }), opts);
+  const file = path.join(dir, 'codeberg/acme/hyper-term.json');
+  const entry = JSON.parse(fs.readFileSync(file));
+  entry.delisted = { at: '2027-01-16T00:00:00Z', by: 'acme', by_owner: true };
+  fs.writeFileSync(file, JSON.stringify(entry));
+  const up = await run(handleDelist, dir, form(DELIST_FORM_HEADINGS, { repo_url, action: 'relist' }), opts);
+  assert.equal(up.commitMsg, undefined);
+  assert.match(up.prBody, /核对申请人身份/);
 }));

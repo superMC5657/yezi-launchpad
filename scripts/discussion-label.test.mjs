@@ -1,3 +1,4 @@
+import { fakeForge as fakeFetch } from './test-fixtures.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,15 +19,6 @@ const entry = (extra = {}) => ({
   discussion_repo: 'superMC5657/yezi-launchpad', discussion_number: 3, discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/3',
   ...extra,
 });
-
-function fakeFetch({ archived = false } = {}) {
-  return async (url) => {
-    const json = String(url).includes('/releases/latest')
-      ? { tag_name: 'v0.4.2', published_at: '2027-01-09T00:00:00Z', assets: [{ name: 'hyper.msi' }] }
-      : { private: false, archived, fork: false, license: { spdx_id: 'MIT' }, owner: {} };
-    return { ok: true, status: 200, json: async () => json };
-  };
-}
 
 const run = (e, hasLabel, opts = {}) =>
   handleDiscussionLabel({ entry: e, hasLabel, actor: 'maint', authorized: true, nowMs: NOW, fetchImpl: fakeFetch(), ...opts });
@@ -54,6 +46,29 @@ test('维护者摘标签：体检通过即恢复，失败则贴回标签', async
   assert.equal(blocked.next, undefined);
   assert.equal(blocked.wantLabel, true);
   assert.ok(blocked.reply.includes('已归档'));
+});
+
+test('维护者摘标不能替代协议审核，贴回标签并保留暂停的置顶', async () => {
+  const down = entry({ delisted: { at: '2027-01-10T00:00:00Z', by: 'maint' }, pin: { pin_tier: 'sponsor', pin_days: 4 } });
+  for (const [prior, spdx_id, licenseText] of [
+    ['MIT', 'MIT', 'SPDX-License-Identifier: MITNC-1.0'],
+    ['MIT', 'MITNC-1.0', 'MIT License'],
+    ['MITNC-1.0', 'MIT', 'MIT License'],
+    ['MIT', 'MIT', null],
+  ]) {
+    const original = { ...down, license: prior };
+    const snapshot = structuredClone(original);
+    const out = await run(original, false, { fetchImpl: fakeFetch({ spdx_id, licenseText }) });
+    assert.equal(out.action, 'none');
+    assert.equal(out.next, undefined);
+    assert.equal(out.wantLabel, true);
+    assert.match(out.reply, /人工/);
+    assert.match(out.reply, /Issue.*PR/);
+    assert.deepEqual(original, snapshot);
+  }
+  const up = await run(down, false, { fetchImpl: fakeFetch({ spdx_id: 'PostgreSQL', licenseText: 'SPDX-License-Identifier: PostgreSQL' }) });
+  assert.equal(up.next.license, 'PostgreSQL');
+  assert.deepEqual(up.next.pin, down.pin);
 });
 
 test('标签与状态一致时不做任何事', async () => {

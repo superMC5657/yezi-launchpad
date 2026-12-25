@@ -1,7 +1,7 @@
 name: Issue to PR
 
 # 上架 / 更新 / 下架 / 重新上架 Issue → launches/ 改动 → PR。机器人只建 PR、不合并：维护者手动 merge 即生效，关闭 PR 即驳回。
-# 例外：仓库所有者自助下架 / 恢复（自己下架的）直接提交 main，再触发 Publish 编译，并关闭 Issue。
+# 例外：GitHub 作者自助下架或恢复（自己下架且无需复核协议）直接提交 main，再触发 Publish 编译并关闭 Issue。
 # Issue 正文只由脚本经 REST 读取，不插值进 shell。
 
 on:
@@ -59,8 +59,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add launches/
           git commit -m "$(cat commit.txt) [skip ci]"
-          # 不在 publish 并发组里，可能与 Publish 同时推送：失败重试
-          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; [ "$i" = 3 ] && exit 1; done
+          bash .github/scripts/push-checked-change.sh
           # 交给 Publish 编译 launchpad.json 并同步讨论帖标签（用默认 token 派发，PAT 不需要 Actions 权限）
           GH_TOKEN="${{ github.token }}" gh workflow run publish.yml --ref main
       - name: Reply on issue

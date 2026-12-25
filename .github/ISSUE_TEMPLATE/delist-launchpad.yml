@@ -6,10 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        **作者本人提交即时生效**（仓库 owner；组织仓库的公开成员也算），无需等待审核；其他人提交会生成 PR，由维护者核对后合并。维护者下架的作品，恢复需要维护者确认。下架时置顶暂停，恢复后继续剩余天数。
-        下架不删除讨论帖；恢复会重新体检仓库，并沿用原讨论帖与上架时间。
-        **The author's own request (repo owner, or a public member of the owning org) takes effect immediately.** Spotlight pauses while delisted and resumes on relist. Requests from anyone else open a PR for a maintainer to merge. Launches taken down by a maintainer need a maintainer to relist.
-        Delisting keeps the discussion thread; relisting re-checks the repository and keeps the original thread and launch date.
+        GitHub 仓库所有者或所属组织的公开成员可直接下架，也可在体检通过且无需复核时恢复自己下架的作品。其他申请（含其他托管源）由维护者审核 PR。
+        恢复会重新检查并同步协议。原协议或当前协议为 No-Claude，或机器人无法核实全部授权条款时，须由维护者审核 PR。讨论帖和上架时间保留，置顶下架时暂停，恢复后继续。
+
+        GitHub repository owners and public members of the owning organization can delist directly and restore their own delistings after checks. Other requests, including those for other hosts, require maintainer review.
+        Relisting refreshes the license. PR review is required for past or current No-Claude licenses and whenever the bot cannot verify all license terms. The discussion and launch date stay intact. Spotlight pauses until relisting.
   - type: input
     id: repo_url
     attributes:

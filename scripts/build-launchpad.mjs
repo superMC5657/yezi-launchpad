@@ -66,7 +66,7 @@ const SOURCE_ONLY_KEYS = new Set(['pin', 'submitted_by', 'delisted']);
 /** 规范应用标识 → `launches/` 下相对路径（如 `supermc5657/z-viewer.json` 或 `codeberg/pix/palette.json`）。 */
 export function launchRelPath(id) {
   const s = String(id || '').trim().toLowerCase();
-  if (!s) throw new Error(`非法应用标识: ${id}`);
+  if (s.split(/[:/]/).some((part) => !/^[a-z0-9_-][a-z0-9_.-]*$/.test(part))) throw new Error(`非法应用标识: ${id}`);
   if (!s.includes(':')) {
     const parts = s.split('/');
     if (parts.length !== 2) throw new Error(`非法 GitHub 应用标识: ${id}`);
@@ -75,7 +75,10 @@ export function launchRelPath(id) {
   const colon = s.indexOf(':');
   const forge = s.slice(0, colon);
   const restParts = s.slice(colon + 1).split('/');
-  if (restParts.length !== 2 && restParts.length !== 3) throw new Error(`非法多托管源标识: ${id}`);
+  if (!Object.hasOwn(FORGE_HOSTS, forge) || restParts.length < 2 ||
+      (forge !== 'gitlab' && restParts.length > 3) || s.indexOf(':', colon + 1) !== -1) {
+    throw new Error(`非法多托管源标识: ${id}`);
+  }
   const file = `${restParts[restParts.length - 1]}.json`;
   return path.join(forge, ...restParts.slice(0, -1), file);
 }
@@ -122,9 +125,13 @@ export function validateLaunchSource(entry, expectedRelPath = null) {
     const derived = deriveId(entry);
     if (entry.id !== derived) errors.push(`id: 应为 ${derived}`);
     if (expectedRelPath) {
-      const want = launchRelPath(entry.id).replace(/\\/g, '/');
-      const got = expectedRelPath.replace(/\\/g, '/');
-      if (want !== got) errors.push(`文件路径应为 launches/${want}（当前 launches/${got}）`);
+      try {
+        const want = launchRelPath(entry.id).replace(/\\/g, '/');
+        const got = expectedRelPath.replace(/\\/g, '/');
+        if (want !== got) errors.push(`文件路径应为 launches/${want}（当前 launches/${got}）`);
+      } catch (error) {
+        errors.push(error.message);
+      }
     }
   }
   if (typeof entry.icon === 'string' && entry.icon !== '' && !/^https:\/\/\S+$/.test(entry.icon)) {

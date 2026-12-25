@@ -13,8 +13,8 @@
  * | 下架或恢复 `launchpad-delist`       | 在架       | delist：写入 `delisted`，释放置顶             |
  * |                                     | 已下架     | relist：重新体检仓库后删除 `delisted`         |
  *
- * 例外：作者（仓库所有者 `maker.login`，或组织仓库的公开成员）用下架模板下架、或恢复自己下架的条目时直接生效——
- * 写 `--commit-msg` 而不是 `--pr-title`，工作流直接提交 main。维护者下架的条目，作者恢复仍走 PR。
+ * 例外：GitHub 仓库所有者或所属组织公开成员用下架模板下架、或恢复自己下架的条目时直接生效——
+ * 写 `--commit-msg` 而不是 `--pr-title`，工作流直接提交 main。维护者下架或协议需复核的条目，恢复仍走 PR。
  * 置顶：申请时只写 `pin_days`，合并发布时才开始计时；下架时进行中的置顶暂停为剩余天数，恢复后继续。
  *
  * 用户问题（体检失败、条目不存在、无变化）只写 `--reply`，不写 `--pr-title` 与 `--commit-msg`；工作流据此决定是否建 PR 或直接提交。
@@ -41,7 +41,6 @@ import {
   isDelisted,
   isActivePin,
   isMaker,
-  isNoClaudeLicense,
   isPendingPin,
   isRepoOwner,
   isoNow,
@@ -52,8 +51,9 @@ import {
   parseRepoUrl,
 } from './lib/shared.mjs';
 import { rest, restStatus } from './lib/github.mjs';
+import { licenseReviewNote } from './lib/license.mjs';
 import { resolveDiscussion } from './lib/discussions.mjs';
-import { evaluateRepo, fetchRepoFacts, renderReport, verifySubmission } from './verify-submission.mjs';
+import { checkRelist, renderReport, verifySubmission } from './verify-submission.mjs';
 import { launchFilePath, loadAndValidateSources, validateLaunchSource } from './build-launchpad.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -83,13 +83,20 @@ export function pinDays(launchTier) {
 
 /** 仓库属于组织时，申请人是否为该组织的公开成员（GitHub `public_members` 返回 204）。 */
 async function isPublicOrgMember(entry, login, { token, fetchImpl }) {
-  if (entry.forge !== 'github' || !login || !entry.maker?.login || isRepoOwner(entry, login)) return false;
-  const status = await restStatus(`/orgs/${encodeURIComponent(entry.maker.login)}/public_members/${encodeURIComponent(login)}`, { token, fetchImpl });
+  if (!login || !isRepoOwner(entry, entry.owner) || isRepoOwner(entry, login)) return false;
+  const status = await restStatus(`/orgs/${encodeURIComponent(entry.owner)}/public_members/${encodeURIComponent(login)}`, { token, fetchImpl });
   return status === 204;
 }
 
 function readSource(file) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
+
+// GitLab.com 子组和自托管实例可能派生出同一个旧格式 ID，不能跨仓库复用记录。
+function sameRepository(existing, coord) {
+  return existing.id === deriveId(coord) && existing.forge === coord.forge &&
+    existing.forge_host.toLowerCase() === coord.forge_host &&
+    existing.owner.toLowerCase() === coord.owner.toLowerCase() && existing.repo.toLowerCase() === coord.repo.toLowerCase();
 }
 
 const reply = (title, lines = []) => [`### ${title}`, '', ...lines].join('\n');
@@ -136,6 +143,7 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
   const file = launchFilePath(launchesDir, item.id);
   const relPath = path.relative(launchesDir, file).replace(/\\/g, '/');
   const existing = readSource(file);
+  if (existing && !sameRepository(existing, item)) return replyOnly('❌ 条目标识已绑定其他仓库，请联系维护者');
   const notes = [];
 
   const next = {
@@ -179,9 +187,8 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
   }
 
   const action = !existing ? 'add' : isDelisted(existing) ? 'relist' : 'update';
-  if (isNoClaudeLicense(next.license)) {
-    notes.push(`协议 \`${next.license}\` 为 No-Claude 特殊协议（非 OSI 标准协议），请人工核对仓库 LICENSE 原文后再决定是否合并。`);
-  }
+  const licenseReview = licenseReviewNote(verified.licenseFacts, existing?.license);
+  if (licenseReview) notes.push(licenseReview);
   if (action === 'relist') notes.push(`条目于 ${existing.delisted.at} 由 @${existing.delisted.by} 申请下架${existing.delisted.note ? `：${existing.delisted.note}` : ''}，确认可以恢复。`);
   if (existing && author && !isMaker(existing, author)) notes.push(`申请人 @${author} 不是原投稿人或仓库所有者。`);
 
@@ -199,7 +206,7 @@ export async function handleSubmission({ body, issueNumber = null, author = '', 
   return {
     action, id: item.id, prTitle: pr.title, prBody: pr.body,
     reply: reply('⏳ 已生成 PR，等待维护者合并 / PR opened, waiting for a maintainer', [
-      renderReport({ ...verified, item: next }),
+      renderReport({ ...verified, item: next, licenseReview }),
       '',
       `合并后可用：\`yezi://launchpad/${item.id}\` · \`yezi://app/${item.id}\``,
     ]),
@@ -219,12 +226,15 @@ export async function handleDelist({ body, issueNumber = null, author = '', laun
   const relPath = path.relative(launchesDir, file).replace(/\\/g, '/');
   const existing = readSource(file);
   if (!existing) return replyOnly('❌ 开源广场里没有这个作品 / Not on Launchpad', [`未找到 \`${id}\`。`]);
+  if (!sameRepository(existing, coord)) return replyOnly('❌ 条目标识已绑定其他仓库，请联系维护者');
 
   const notes = [];
   if (author && !isMaker(existing, author)) notes.push(`申请人 @${author} 不是原投稿人或仓库所有者。`);
-  // 作者 = 仓库所有者本人，或仓库属于组织时该组织的公开成员。
+  if (existing.forge !== 'github') notes.push('无法从 GitHub 登录名验证其他托管源的所有权，请维护者核对申请人身份。');
   const isAuthor = isRepoOwner(existing, author) || (await isPublicOrgMember(existing, author, { token, fetchImpl }));
   let next;
+  let review = '';
+  let allowAutoRelist = false;
 
   if (form.action === 'delist') {
     if (isDelisted(existing)) return replyOnly('ℹ️ 已是下架状态 / Already delisted', [`\`${id}\` 当前已下架。`]);
@@ -244,25 +254,23 @@ export async function handleDelist({ body, issueNumber = null, author = '', laun
   } else {
     if (!isDelisted(existing)) return replyOnly('ℹ️ 作品在架 / Already listed', [`\`${id}\` 当前在架，无需恢复。`]);
     // 恢复前重新体检：仓库删除、转私有、归档或协议变化都不能直接回来。
-    const facts = await fetchRepoFacts(coord, { token, fetchImpl }).catch(() => null);
-    const { errors } = evaluateRepo(facts);
-    if (errors.length) {
+    const result = await checkRelist(existing, { token, fetchImpl });
+    const { errors } = result;
+    if (errors.length || result.decision === 'reject') {
       return replyOnly('❌ 仓库未通过体检 / Repository checks failed', [...errors.map((e) => `- ${e}`), '', '修复后编辑本 Issue 即可重新检查。']);
     }
-    next = { ...existing, license: facts.license };
-    delete next.delisted;
+    next = result.next;
+    allowAutoRelist = result.decision === 'allow';
     notes.push(`下架记录：${existing.delisted.at} · @${existing.delisted.by}${existing.delisted.note ? ` · ${existing.delisted.note}` : ''}`);
-    if (isNoClaudeLicense(next.license)) {
-      notes.push(`协议 \`${next.license}\` 为 No-Claude 特殊协议（非 OSI 标准协议），恢复上架需维护者人工核对仓库 LICENSE 原文后再决定是否合并。`);
-    }
+    review = result.review;
+    if (review) notes.push(review);
   }
 
   if (write) writeEntry(file, next);
 
-  // 作者自助：直接生效、不建 PR。例外：维护者（或他人）下架的条目，或恢复时协议为 No-Claude 需人工核对。
+  // 仅在自助下架，或已明确通过恢复检查且无复核要求时，才输出直推指令。
   const selfDelisted = existing.delisted?.by_owner === true || isRepoOwner(existing, existing.delisted?.by);
-  const relistNeedsLicenseReview = form.action === 'relist' && isNoClaudeLicense(next.license);
-  if (isAuthor && (form.action === 'delist' || (selfDelisted && !relistNeedsLicenseReview))) {
+  if (isAuthor && (form.action === 'delist' || (selfDelisted && allowAutoRelist))) {
     const verb = form.action === 'delist' ? '下架' : '恢复上架';
     const pinLine = isPendingPin(next.pin)
       ? (form.action === 'delist' ? `置顶已暂停，剩余 ${next.pin.pin_days} 天在恢复上架后继续。` : `置顶剩余 ${next.pin.pin_days} 天，恢复后继续计时（坑位已满时排队）。`)
@@ -287,6 +295,7 @@ export async function handleDelist({ body, issueNumber = null, author = '', laun
     action: form.action, id, prTitle: pr.title, prBody: pr.body,
     reply: reply('⏳ 已生成 PR，等待维护者合并 / PR opened, waiting for a maintainer', [
       form.action === 'delist' ? `合并后 \`${id}\` 从开源广场下架，讨论帖保留。` : `合并后 \`${id}\` 恢复上架，沿用原讨论帖与上架时间。`,
+      ...(review ? ['', review] : []),
     ]),
   };
 }

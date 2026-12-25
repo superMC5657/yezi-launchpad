@@ -9,7 +9,7 @@
  * |------------------|--------------|------------------------------------------------------|
  * | 贴上             | 在架         | delist：写入 `delisted`（by = 维护者），置顶暂停     |
  * | 摘掉             | 已下架       | relist：重新体检仓库，通过后删除 `delisted`          |
- * | 摘掉（体检失败） | 已下架       | 不改真源，把标签贴回去并在帖子里说明                 |
+ * | 摘掉（体检失败或协议需复核） | 已下架 | 不改真源，把标签贴回去并在帖子里说明           |
  * | 与状态一致       | —            | 不做任何事（机器人自己同步标签触发的事件走这里）     |
  *
  * 用法：
@@ -21,10 +21,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAUNCHPAD_REPO, formatJson, isDelisted, isPendingPin, isoNow, parseRepoUrl, pausePin } from './lib/shared.mjs';
+import { LAUNCHPAD_REPO, formatJson, isDelisted, isPendingPin, isoNow, pausePin } from './lib/shared.mjs';
 import { graphql, rest } from './lib/github.mjs';
 import { collectLaunchFiles } from './build-launchpad.mjs';
-import { evaluateRepo, fetchRepoFacts } from './verify-submission.mjs';
+import { checkRelist } from './verify-submission.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const rootDir = path.resolve(path.dirname(__filename), '..');
@@ -87,9 +87,7 @@ export async function handleDiscussionLabel({ entry, hasLabel, actor, authorized
   }
 
   // 恢复前重新体检：仓库删除、转私有、归档或协议变化都不能直接回来。
-  const coord = parseRepoUrl(`https://${entry.forge_host}/${entry.owner}/${entry.repo}`);
-  const facts = coord ? await fetchRepoFacts(coord, { token, fetchImpl }).catch(() => null) : null;
-  const { errors } = evaluateRepo(facts);
+  const { errors, decision, next, review } = await checkRelist(entry, { token, fetchImpl });
   if (errors.length) {
     return {
       action: 'none',
@@ -97,8 +95,13 @@ export async function handleDiscussionLabel({ entry, hasLabel, actor, authorized
       reply: ['❌ 仓库未通过体检，暂不能恢复上架，已把标签贴回去：', '', ...errors.map((e) => `- ${e}`), '', '问题解决后再摘掉标签即可。'].join('\n'),
     };
   }
-  const next = { ...entry, license: facts.license };
-  delete next.delisted;
+  if (decision !== 'allow') {
+    return {
+      action: 'none',
+      wantLabel: true,
+      reply: `⚠️ ${review}\n\n已贴回下架标签，置顶保持暂停。请用「下架或恢复作品」Issue 申请恢复，由维护者审核 PR。`,
+    };
+  }
   return {
     action: 'relist',
     next,

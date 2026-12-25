@@ -55,6 +55,12 @@ test('launchRelPath 映射 GitHub 与多托管源规范路径', () => {
 
 test('validateLaunchSource 允许合入前暂缺 discussion_*，但校验文件路径与字段', () => {
   assert.deepEqual(validateLaunchSource(sourceItem(), 'acme/hyper-term.json'), []);
+  for (const license of ['MITNC-1.0', 'CC0-1.0', 'mULanPSL-2.0', 'Jabber Open Source License']) {
+    assert.deepEqual(validateLaunchSource(sourceItem({ license })), []);
+  }
+  for (const license of ['Apache_2.0', 'MIT 0', 'GPL-3.0+', 'LicenseRef-No-Claude-Pro']) {
+    assert.ok(validateLaunchSource(sourceItem({ license })).some((error) => error.startsWith('license:')));
+  }
   const badPath = validateLaunchSource(sourceItem(), 'wrong/hyper-term.json');
   assert.ok(badPath.some((e) => e.includes('文件路径应为')));
 });

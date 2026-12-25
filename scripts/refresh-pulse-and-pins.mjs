@@ -18,7 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dropExpiredPins, formatJson, isoNow } from './lib/shared.mjs';
-import { graphqlPartial, rest } from './lib/github.mjs';
+import { loadForgeRepo } from './lib/forge-repo.mjs';
+import { graphqlPartial } from './lib/github.mjs';
 import { pruneExpiredPinsInSources } from './build-launchpad.mjs';
 import { validateLaunchpad } from './validate-launchpad.mjs';
 
@@ -155,23 +156,14 @@ export async function fetchGithubStats(items, { token, fetchImpl }) {
 }
 
 export async function fetchOtherForgeStats(item, { fetchImpl }) {
-  if (item.forge === 'gitlab') {
-    const enc = encodeURIComponent(`${item.owner}/${item.repo}`);
-    const base = `https://${item.forge_host}/api/v4/projects/${enc}`;
-    const repo = await rest(base, { fetchImpl, allow404: true });
-    if (!repo) return null;
-    const release = await rest(`${base}/releases/permalink/latest`, { fetchImpl, allow404: true });
-    return {
-      stars: repo.star_count,
-      forks: repo.forks_count,
-      latest_version: release?.tag_name,
-    };
-  }
-  const base = `https://${item.forge_host}/api/v1/repos/${item.owner}/${item.repo}`;
-  const repo = await rest(base, { fetchImpl, allow404: true });
-  if (!repo) return null;
-  const release = await rest(`${base}/releases/latest`, { fetchImpl, allow404: true });
-  return { stars: repo.stars_count, forks: repo.forks_count, latest_version: release?.tag_name };
+  const context = await loadForgeRepo(item, { fetchImpl });
+  if (!context) return null;
+  const { repo, release } = context;
+  return {
+    stars: item.forge === 'gitlab' ? repo.star_count : repo.stars_count,
+    forks: repo.forks_count,
+    latest_version: release?.tag_name,
+  };
 }
 
 export async function collectStats(items, { token, fetchImpl = fetch }) {

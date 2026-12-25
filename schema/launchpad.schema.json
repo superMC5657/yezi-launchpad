@@ -45,7 +45,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^([a-z0-9_.-]+/[a-z0-9_.-]+|(codeberg|gitea|gitlab|github):([a-z0-9.-]+/)?[a-z0-9_.-]+/[a-z0-9_.-]+)$"
+          "pattern": "^([a-z0-9_.-]+/[a-z0-9_.-]+|(codeberg|gitea|github):([a-z0-9.-]+/)?[a-z0-9_.-]+/[a-z0-9_.-]+|gitlab:([a-z0-9_-][a-z0-9_.-]*/)+[a-z0-9_-][a-z0-9_.-]*)$"
         },
         "name": { "type": "string", "minLength": 1 },
         "owner": { "type": "string", "minLength": 1 },

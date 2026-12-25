@@ -9,7 +9,7 @@ import {
   updateStarsHistory,
 } from './refresh-pulse-and-pins.mjs';
 import { validateLaunchpad } from './validate-launchpad.mjs';
-import { makeItem } from './validate-launchpad.test.mjs';
+import { makeItem } from './test-fixtures.mjs';
 
 const NOW = Date.parse('2027-01-15T00:15:00Z');
 
@@ -135,14 +135,14 @@ test('GitLab 条目刷新同时拉取 stars / forks / latest_version', async () 
   const urls = [];
   const fetchImpl = async (url) => {
     urls.push(url);
-    if (url.endsWith('/releases/permalink/latest')) {
-      return { ok: true, status: 200, json: async () => ({ tag_name: 'v2.4.0' }) };
-    }
-    return { ok: true, status: 200, json: async () => ({ star_count: 88, forks_count: 9 }) };
+    if (url.endsWith('/permalink/latest')) return Response.redirect('https://gitlab.com/api/v4/projects/1/releases/v2.4.0');
+    if (url.includes('/releases?')) return Response.json([{ tag_name: 'v2.4.0' }]);
+    return Response.json({ star_count: 88, forks_count: 9 });
   };
   const stats = await collectStats([gl], { fetchImpl });
   assert.deepEqual(stats[gl.id], { stars: 88, forks: 9, latest_version: 'v2.4.0' });
-  assert.ok(urls.some((u) => u.endsWith('/api/v4/projects/group%2Fsub%2Ftool/releases/permalink/latest')));
+  assert.ok(urls.some((u) => u.endsWith('/api/v4/projects/group%2Fsub%2Ftool/releases?order_by=released_at&sort=desc&per_page=1')));
+  assert.equal(urls.length, 2);
 });
 
 test('fetchGithubStats：仓库或讨论 NOT_FOUND 只影响对应条目，其他错误整批失败', async () => {

@@ -5,40 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeItem } from './test-fixtures.mjs';
 import { validateLaunchpad } from './validate-launchpad.mjs';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'validate-launchpad.mjs');
-
-export function makeItem(overrides = {}) {
-  return {
-    id: 'acme/hyper-term',
-    name: 'HyperTerm',
-    owner: 'acme',
-    repo: 'hyper-term',
-    forge: 'github',
-    forge_host: 'github.com',
-    icon: '',
-    icon_bg: '',
-    description: 'GPU terminal',
-    maker_note: '重写了 WebGPU 渲染管线。',
-    maker: { login: 'acme', avatar_url: 'https://avatars.githubusercontent.com/u/1', html_url: 'https://github.com/acme' },
-    category: 'dev',
-    category_name: '开发编程',
-    license: 'MIT',
-    latest_version: 'v0.4.2',
-    platforms: ['windows', 'linux'],
-    stars: 420,
-    stars_7d_delta: 35,
-    forks: 10,
-    launched_at: '2027-01-10T00:00:00Z',
-    discussion_repo: 'superMC5657/yezi-launchpad',
-    discussion_number: 1,
-    discussion_url: 'https://github.com/superMC5657/yezi-launchpad/discussions/1',
-    discussion_comments_count: 3,
-    discussion_upvotes: 9,
-    ...overrides,
-  };
-}
 
 function manifest(items, pinned = []) {
   return {
@@ -103,11 +73,14 @@ test('data: 与 http:// 图标被拦截', () => {
 });
 
 test('非受支持协议（BUSL-1.1 / NOASSERTION）被拦截，新增标准协议与 No-Claude 通过', () => {
-  for (const license of ['BUSL-1.1', 'NOASSERTION']) {
+  for (const license of ['BUSL-1.1', 'NOASSERTION', 'Apache_2.0', 'MIT 0', 'GPL-3.0+', 'LicenseRef-No-Claude-Pro']) {
     const errors = validateLaunchpad(manifest([makeItem({ license })]));
     assert.ok(errors.some((e) => e.includes('OSI')), license);
   }
-  for (const license of ['BSL-1.0', '0BSD', 'MIT-0', 'CC0-1.0', 'MITNC-1.0', 'APACHE-2.0-NO-CLAUDE']) {
+  for (const license of [
+    'BSL-1.0', '0BSD', 'MIT-0', 'CC0-1.0', 'MITNC-1.0', 'APACHE-2.0-NO-CLAUDE',
+    'MulanPSL-2.0', 'Jabber Open Source License', 'PostgreSQL', 'OFL-1.1-RFN',
+  ]) {
     assert.deepEqual(validateLaunchpad(manifest([makeItem({ license })])), [], license);
   }
 });
