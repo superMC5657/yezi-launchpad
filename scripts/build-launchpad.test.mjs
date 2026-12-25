@@ -12,7 +12,7 @@ import {
   validateLaunchSource,
 } from './build-launchpad.mjs';
 import { dropExpiredPins } from './lib/shared.mjs';
-import { discussionTitle } from './lib/discussions.mjs';
+import { discussionBody, discussionTitle, resolveDiscussion } from './lib/discussions.mjs';
 import { validateLaunchpad } from './validate-launchpad.mjs';
 
 const NOW = Date.parse('2027-01-15T00:00:00Z');
@@ -171,6 +171,32 @@ test('讨论标题包含应用名、仓库与自荐语', () => {
 });
 
 const DELISTED = { at: '2027-01-14T00:00:00Z', by: 'acme' };
+
+test('讨论帖只提及投稿人一次，第三方投稿附源仓库 Issues 入口', () => {
+  const own = discussionBody(sourceItem({ submitted_by: 'Acme' }));
+  assert.deepEqual(own.match(/@[\w-]+/g), ['@Acme']);
+  assert.match(own, /Subscribe/);
+  const recommended = discussionBody(sourceItem({ submitted_by: 'dev-42' }));
+  assert.deepEqual(recommended.match(/@[\w-]+/g), ['@dev-42']);
+  assert.ok(recommended.includes('[acme](https://github.com/acme)'));
+  assert.ok(recommended.includes('https://github.com/acme/hyper-term/issues'));
+});
+
+test('缺失或无效的投稿人不会触发提及，也不回退到仓库所有者', () => {
+  for (const submitted_by of [undefined, 'alice @bob', 'github-actions[bot]']) {
+    assert.doesNotMatch(discussionBody(sourceItem({ submitted_by })), /@|Submitted by/);
+  }
+});
+
+test('已有讨论帖直接复用，不重新发帖提醒', async () => {
+  const existing = {
+    discussion_number: 11, discussion_node_id: 'D_11', discussion_repo: 'acme/hyper-term',
+    discussion_url: 'https://github.com/acme/hyper-term/discussions/11',
+  };
+  assert.deepEqual(await resolveDiscussion({
+    item: sourceItem(), existing, fetchImpl: () => assert.fail('不应请求 GitHub'),
+  }), existing);
+});
 
 test('validateLaunchSource 校验 delisted 与 submitted_by 字段', () => {
   assert.deepEqual(validateLaunchSource(sourceItem({ delisted: DELISTED, submitted_by: 'acme' }), 'acme/hyper-term.json'), []);

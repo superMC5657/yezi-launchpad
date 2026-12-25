@@ -53,6 +53,14 @@ YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一
 | `discussion-label.yml` | 讨论帖贴上 / 摘掉 `launchpad-delist` | 维护者贴标下架，摘标后体检。需要协议复核时保留下架状态，非维护者的改动被还原 |
 | `validate.yml` | 所有 PR 与 `main` 推送 | 只读权限下 `npm run validate && npm test` |
 
+## 讨论帖与通知
+
+首次投稿可以关联已有的 GitHub Discussion。未关联时，发布工作流使用内置的 `github.token` 以 `github-actions[bot]` 身份创建讨论帖。推送代码仍可使用 `LAUNCHPAD_BOT_TOKEN`。
+
+新帖会提及首次投稿 Issue 的提交人（`submitted_by`）。仓库所有者只显示为链接。直接提交 PR 时若没有记录投稿人，机器人会跳过提醒。已有讨论帖保留原发帖人和订阅关系。
+
+希望接收后续反馈，请在讨论页点击 **Subscribe**。如果按钮显示 **Unsubscribe**，说明你已订阅。通知还取决于个人 GitHub 设置。
+
 ## 推广项目的社区入口
 
 在叶子投稿向导或 GitHub 投稿 Issue 中可选填以下公开邀请链接。链接经校验后进入 PR，由维护者审核合并，在广场项目讨论页（Dashboard）显示。重复投稿时，留空保留对应的原链接，填写新链接可申请替换。

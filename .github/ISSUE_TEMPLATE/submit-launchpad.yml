@@ -114,7 +114,7 @@ body:
     id: linked_discussion_url
     attributes:
       label: 关联 Discussion / Linked discussion URL
-      description: 可选，绑定你自有 GitHub 仓库已开启的 Discussion；留空由平台自动创建专属讨论帖
+      description: 可选，填写自己 GitHub 仓库的讨论帖链接。首次上架时若留空，机器人会在 YeZi 创建讨论帖并 @ 你。请确认已订阅该帖，以便接收后续反馈。
       placeholder: https://github.com/owner/repo/discussions/1
     validations:
       required: false

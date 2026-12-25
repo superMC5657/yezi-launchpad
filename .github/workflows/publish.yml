@@ -33,6 +33,9 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-launchpad.mjs --bind-discussions --activate-pins
+        # 以 github-actions[bot] 发帖，避免使用推送 main 的维护者 PAT。
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - if: github.event_name == 'workflow_dispatch' || github.event.schedule == '15 0 * * *'
         run: node scripts/refresh-pulse-and-pins.mjs
       - run: npm run validate
