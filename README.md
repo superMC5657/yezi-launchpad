@@ -1,116 +1,136 @@
-# yezi-launchpad
+<div align="center">
 
-YeZi「开源广场（Launchpad）」的数据仓：采用与 `yezi-catalog` 一致的**「单应用真源拆分 + Issue 自动建 PR + 维护者手动合并 + 合入后自动编译」**架构。客户端从 `raw.githubusercontent.com` 拉取编译后的 `launchpad.json`（失败时可经加速镜像重试一次），不依赖任何自建服务，也不做任何行为埋点。
+# YeZi 开源广场 · Launchpad
 
-清单与 `yezi-catalog` 的 `catalog.json` 相互独立：广场里的作品不会自动进入精选目录，客户端也不会把它们写进目录表。
+[![加入 Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/d3HhGnkECt)
+[![访问 LINUX DO 社区](https://img.shields.io/badge/LINUX-DO-FFB003?labelColor=1C1C1E)](https://linux.do/)
 
-## 准入门槛
+**[逛逛广场](https://yezi-webx.pages.dev/launchpad) · [免费发布应用](https://yezi-webx.pages.dev/submit) · [管理已上架的作品](https://yezi-webx.pages.dev/docs/launchpad-manage)**
 
-社区自助投稿（免费上架与开源置顶）需满足以下条件：
+</div>
 
-- 公开仓库，托管在 GitHub、Codeberg、Gitea 或 GitLab，非归档、非 Fork；
-- 协议须命中与 `yezi-catalog` 同步的[开源协议白名单](./scripts/lib/license.mjs)，覆盖 154 个协议标识和 3 个无 SPDX 标识的 OSI 协议全名，另支持 `CC0-1.0`。识别到 No-Claude 特殊协议（如 `MITNC-1.0`）时，机器人会生成 PR 交由维护者核对。协议缺失、闭源或声明有歧义时，机器人在 Issue 中回复并暂停上架。
-- 最新 Release 至少带一个可安装的构建资产。
+开源广场是独立开发者在 YeZi 展示新应用、收集试用反馈的地方。这个仓库接收投稿，也保存广场上每款应用的介绍。
 
-体检会核对托管源的协议标识及根目录下的 `LICENSE`、`LICENCE`、`COPYING` 和 `LICENSE-NO-CLAUDE` 等附加文件，文件名不区分大小写。机器人会合并检查各文件，基础授权与排除条款可以分开存放。正文与声明明确冲突、闭源、禁止再分发或仅供试用的项目会停在 Issue 阶段。
+**想找应用？** 在[网页版](https://yezi-webx.pages.dev/launchpad)搜应用名或作者，或在 YeZi 桌面端打开「广场」，翻翻「最新上架」。看好卡片上的平台和版本，点「获取」试用，点对话气泡和作者交流。
 
-自动恢复要求托管源明确标识一种普通协议，且所有授权文件均能与该许可的标准正文或独立 SPDX 声明核对一致。标准正文比对允许大小写、排版和常见版权署名差异。缺少上游标识时，独立的受支持 SPDX 声明可以补全协议并进入 PR 审核。示例和隐藏注释不能单独证明普通授权。非标准附文、未能核实的目录或多协议需要人工复核。
+**想发布自己的应用？** 准备好公开仓库和安装包，在桌面端「广场」右上角点「提交作品」，或直接[从网页投稿](https://yezi-webx.pages.dev/submit)。选 `free`，在 GitHub 确认提交，审核通过后就能免费上架。
 
-顶部置顶推荐（Spotlight）最多 4 个坑位，支持开源新品赞助，也接受经维护者人工审核的开发者向商业赞助与广告（由维护者单独对接，明确标注状态标签，不写入精选目录、不参与推荐权重，客户端零埋点）。开源项目置顶到期后自动撤回「最新上架」流。
+广场上架不会自动进入官方目录。想申请官方收录，请前往 [YeZi Catalog](https://github.com/superMC5657/yezi-catalog)。
 
-## 目录
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/launch-menu-cn-dark.webp">
+  <img src="./docs/images/launch-menu-cn-white.webp" alt="YeZi 广场的最新上架列表。右上角「提交作品」菜单中可选应用内预检或 GitHub 空白表单">
+</picture>
 
-| 路径 | 作用 |
+<sub>桌面截图来自 YeZi 0.4.0 工作区，已发布版本的界面可能略有不同。</sub>
+
+## 1. 准备仓库和安装包
+
+- **仓库**要公开、未归档，且不是 Fork。支持 GitHub、Codeberg、Gitea 和 GitLab。复制仓库首页的 HTTPS 地址，GitLab 项目要保留完整的子组路径。
+- **许可**写在仓库根目录的 `LICENSE` 等文件里。广场支持[名单内的 OSI 许可](./scripts/lib/license.mjs)（如 MIT、Apache-2.0）和 `CC0-1.0`。No-Claude 变体（如 `MITNC-1.0`）由维护者核对原文。缺少许可或条款互相冲突时，先修正再投稿。
+- **最新 Release** 至少附一个用户能安装或直接运行的文件，比如 `.exe`、`.dmg`、`.AppImage` 或 `.apk`。只有源码压缩包无法通过检查。
+
+## 2. 在桌面端或网页投稿
+
+准备好应用名（最多 60 字）和一句话介绍（最多 140 字）。写清楚它能帮谁做什么，比如「在终端里看代码差异、切换 Git 分支，全程用键盘就能操作」。
+
+### 用 YeZi 桌面端先检查
+
+1. 打开「广场」→「提交作品」→「应用内预检投稿（推荐）」。
+2. 填入仓库地址、名称和自荐语，选好功能分类，上架档位选 `free`。
+3. 点「运行上架预检」，看右侧的许可、版本、平台和卡片预览。确认无误后，点「前往 GitHub 提交投稿」。
+
+下图用 JbGit 演示更新资料，所以会提示「已在广场上架」。遇到其他提示可查看[预检指南](https://yezi-webx.pages.dev/docs/launchpad-submit-preflight)。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/preflight-cn-dark.webp">
+  <img src="./docs/images/preflight-cn-white.webp" alt="JbGit 的预检清单显示 Apache-2.0 和三个支持平台，下方是卡片预览，右下角可前往 GitHub 提交投稿">
+</picture>
+
+### 直接用浏览器投稿
+
+打开[网页投稿表单](https://yezi-webx.pages.dev/submit)，填仓库地址、应用名称和一句话介绍，点「继续到 GitHub」。分类和档位在下一页选。也可以直接填 [GitHub 完整表单](https://github.com/superMC5657/yezi-launchpad/issues/new?template=submit-launchpad.yml)。
+
+<details>
+<summary>查看网页投稿示例</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/submit-cn-dark.webp">
+  <img src="./docs/images/submit-cn-white.webp" alt="官网「投稿到开源广场」表单，填好三项后点「继续到 GitHub」">
+</picture>
+
+</details>
+
+## 3. 在 GitHub 确认提交，查看审核进度
+
+1. 登录 GitHub，在「提交或更新作品」表单里核对分类和档位。免费上架选 `free`，赞助凭证留空。
+2. 按需补充图标、主页、英文自荐语和社群邀请。首次投稿可以关联自己仓库里的 GitHub Discussion，留空就由广场在发布时创建讨论帖。
+3. 勾选「开源承诺」，创建 Issue。**Issue 公开可见，请勿填写密钥或私人联系方式。**
+
+**看到带编号的 Issue 页面，才算投稿成功。** 保存这个链接，机器人会在同一条回复里更新检查结果。
+
+| 看到的结果 | 接下来怎么做 |
 | --- | --- |
-| `launches/<...>.json` | 单应用真源（GitHub 为 `launches/<owner>/<repo>.json`，多条 PR 互不冲突） |
-| `launchpad.json` | 编译后的客户端消费清单，只由 `publish.yml` 生成，请勿手改 |
-| `state/stars-history.json` | 星数快照，只在星数变化时写入，用于计算 `stars_7d_delta` |
-| `schema/launchpad.schema.json` | JSON Schema（Draft 2020-12） |
-| `scripts/issue-to-pr.mjs` | 解析上架 / 下架 Issue，体检仓库，改写 `launches/`，生成 PR 标题、正文与 Issue 回复 |
-| `scripts/verify-submission.mjs` | 投稿表单解析与仓库体检（公开、非归档、非 Fork、受支持协议、Release 安装包） |
-| `scripts/build-launchpad.mjs` | 校验 `launches/`、为新条目创建 Discussion、编译 `launchpad.json` |
-| `scripts/validate-launchpad.mjs` | 产物结构与跨字段不变量校验 |
-| `scripts/discussion-label.mjs` | 讨论帖 `launchpad-delist` 标签 ↔ 条目 `delisted` 双向同步 |
-| `scripts/refresh-pulse-and-pins.mjs` | 每日刷新星数与讨论热度，并清理到期置顶 |
-| `scripts/lib/` | `license.mjs`（协议判定）、`shared.mjs`（分类 / 平台 / 表单解析）、`forge-repo.mjs`（仓库、Release 与协议文件）、`forge-fetch.mjs` 和 `github.mjs`（请求）、`discussions.mjs`（讨论帖） |
-| `scripts/bootstrap-repo.sh` | 创建两个模板标签，打印需手动开启的仓库设置 |
+| 需要修改 | 按提示修正问题，然后编辑原 Issue 正文并保存。即使只改了仓库，也要这样触发重新检查。 |
+| 已生成 PR，等待维护者合并 | 机器人已经替你提交了修改申请（PR）。等维护者审核即可，无需重复投稿。 |
+| PR 已合并 | 投稿 Issue 会自动关闭。等[发布工作流](https://github.com/superMC5657/yezi-launchpad/actions/workflows/publish.yml)成功后，刷新广场，按应用名搜索。 |
 
-## 流程：Issue → PR → 维护者手动 merge
+以使用 No-Claude 许可的 DSH Pocket 为例，可以依次看[机器人的检查结果](https://github.com/superMC5657/yezi-launchpad/issues/16#issuecomment-8070741780)、[维护者合并的 PR](https://github.com/superMC5657/yezi-launchpad/pull/17) 和[上线后的讨论帖](https://github.com/superMC5657/yezi-launchpad/discussions/18)。
 
-作者的上架、更新都走这条路，机器人从不合并 PR（作者自助下架 / 恢复、维护者讨论帖标签见下文「上下架」）：
+## 4. 上线后，和试用者交流
 
-```
-作者提 Issue ──► issue-to-pr.yml ──► PR（launchpad/issue-<N>，正文 Closes #N）
-                    │                       │
-                    └ 体检失败等：只在 Issue 回复     ├ 维护者 merge ──► publish.yml 绑定讨论帖、编译 launchpad.json
-                                                └ 维护者关闭 PR ──► 驳回
-```
+点作品卡片下的对话气泡，打开上架帖。试用时遇到问题，留言写上系统、应用版本和出错的步骤，方便作者复现。
 
-| 工作流 | 触发 | 做什么 |
-| --- | --- | --- |
-| `issue-to-pr.yml` | 带模板标签的 Issue 打开 / 编辑 / 重开 | 跑 `issue-to-pr.mjs`，推送分支、建或更新 PR，在 Issue 下维护一条回复 |
-| `publish.yml` | `launches/**` 推到 `main`；每日 UTC 00:15；手动 | 绑定讨论帖 → 置顶开始计时 / 撤下到期置顶 → 编译 `launchpad.json`（每日刷新热度、重新启用定时防止 60 天停用）→ 推回 `main` → 对齐讨论帖下架标签 |
-| `discussion-label.yml` | 讨论帖贴上 / 摘掉 `launchpad-delist` | 维护者贴标下架，摘标后体检。需要协议复核时保留下架状态，非维护者的改动被还原 |
-| `validate.yml` | 所有 PR 与 `main` 推送 | 只读权限下 `npm run validate && npm test` |
+作者可以登录 GitHub 在桌面端参与讨论，也可以点「在 GitHub 打开」，在原帖回复。想收到后续留言提醒，点 **Subscribe**。显示 **Unsubscribe** 就表示已经订阅。
 
-## 讨论帖与通知
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/discussion-cn-dark.webp">
+  <img src="./docs/images/discussion-cn-white.webp" alt="JbGit 的上架帖和社区讨论区，顶部可在 GitHub 打开原帖，底部可登录后参与讨论">
+</picture>
 
-首次投稿可以关联已有的 GitHub Discussion。未关联时，发布工作流使用内置的 `github.token` 以 `github-actions[bot]` 身份创建讨论帖。推送代码仍可使用 `LAUNCHPAD_BOT_TOKEN`。
+## 更新资料、下架或恢复
 
-新帖会提及首次投稿 Issue 的提交人（`submitted_by`）。仓库所有者只显示为链接。直接提交 PR 时若没有记录投稿人，机器人会跳过提醒。已有讨论帖保留原发帖人和订阅关系。
-
-希望接收后续反馈，请在讨论页点击 **Subscribe**。如果按钮显示 **Unsubscribe**，说明你已订阅。通知还取决于个人 GitHub 设置。
-
-## 推广项目的社区入口
-
-在叶子投稿向导或 GitHub 投稿 Issue 中可选填以下公开邀请链接。链接经校验后进入 PR，由维护者审核合并，在广场项目讨论页（Dashboard）显示。重复投稿时，留空保留对应的原链接，填写新链接可申请替换。
-
-- `qq_group_url`：`https://qm.qq.com/q/<code>`
-- `discord_invite_url`：`https://discord.gg/<code>` 或 `https://discord.com/invite/<code>`
-
-邀请码仅允许英文字母、数字、下划线和短横线，区分大小写。链接最多 512 字节，可带一个末尾斜杠，不加参数、片段、账号或端口。编译时去掉首尾普通空格和末尾斜杠，协议和域名转为小写。
-
-例如已上架的 JbGit，直接编辑 `launches/supermc5657/jbgit.json`，无需重新上架或修改原讨论帖。填哪个就显示哪个，撤下入口时删除对应字段，不要填空串。合入 `main` 后由 `publish.yml` 生成 `launchpad.json`，无需手改产物。使用支持该功能的客户端刷新**广场列表**，再点进项目即可看到变化。日常热度刷新保留已配置的链接。
-
-## 上下架
-
-| Issue 模板 | 用途 |
+| 想做什么 | 从哪里操作 |
 | --- | --- |
-| 「提交或更新作品」（`launchpad-submission`） | 填资料：新作品上架；已上架的再提交即更新资料；已下架的提交后带新资料恢复 |
-| 「下架或恢复作品」（`launchpad-delist`） | GitHub 仓库所有者或所属组织公开成员可直接下架。恢复时重新体检并同步协议，仅作者自行下架且无需协议复核时可自助恢复。其他托管源的 Issue 申请由维护者审核 PR |
+| 只发布了新版本 | 在原仓库发布新 Release 即可。广场每天刷新版本号，无需重新投稿。 |
+| 改介绍、分类或图标 | 在[网页版广场](https://yezi-webx.pages.dev/launchpad)打开作品详情，点「更新投稿」。用原仓库重新提交，保留首次上架时间和讨论帖。 |
+| 换 Discord 或 QQ 群邀请 | 重新投稿时填新的公开邀请链接，留空会保留旧链接。 |
+| 暂停展示 | 打开[下架或恢复作品](https://github.com/superMC5657/yezi-launchpad/issues/new?template=delist-launchpad.yml)，填原仓库地址，选「下架」。资料和讨论帖保留，置顶暂停。 |
+| 恢复展示 | 在同一表单选「恢复上架」，仓库会重新接受检查。想同时修改资料，也可以用原仓库重新投稿。 |
 
-**维护者直接操作**时，在作品讨论帖贴 `launchpad-delist` 即下架。摘标后体检通过且无需协议复核才会直接恢复。
+GitHub 仓库所有者或所属组织的公开成员可以直接下架。自行下架的作品通过检查且无需复核许可时，也能自助恢复。其他申请由维护者审核 PR，包括其他平台托管的作品、由维护者下架的作品，以及恢复时新旧许可涉及 No-Claude 或条款无法完全核实的情况。详见[上下架规则](./docs/delisting.md)。
 
-**需要协议复核的恢复申请**必须走 PR。原协议或当前协议为 No-Claude，或机器人无法核实全部授权条款时，摘标会被还原。请提交恢复 Issue，由维护者核对协议后合并。审核期间条目保持下架、置顶暂停。详见 [docs/delisting.md](docs/delisting.md)。
+<details>
+<summary>可选的置顶推荐</summary>
 
-## 初始化
+广场最多同时展示 4 个置顶作品。开源项目可申请 7、14 或 30 天赞助位，和免费投稿接受相同检查。公开表单只填交易号后 6 位。合并发布后开始计时，下架时暂停，恢复后有空位再继续。置顶不影响官方目录收录。商业赞助请另行联系维护者。
 
-```bash
-GH_REPO=superMC5657/yezi-launchpad scripts/bootstrap-repo.sh
-```
+</details>
 
-脚本创建 `launchpad-submission` / `launchpad-delist` 两个标签并列出网页上的剩余步骤：开启 Discussions、新建 `Launches` 分类、为 Actions 开启读写权限并允许其创建 PR。可选配置 `LAUNCHPAD_BOT_TOKEN`（PAT）：默认 token 建的 PR 不会触发 `validate.yml`，且 `main` 受保护时 `publish.yml` 需要它来推送。
+## 维护者如何发布
 
-## 本地开发
+<details>
+<summary>审核投稿、合并 PR 与检查发布结果</summary>
 
-需要 Node.js 20 或更高版本，无第三方依赖。
+1. 带投稿或上下架标签的 Issue 新建、编辑或重开时，[Issue to PR](./.github/workflows/issue-to-pr.yml) 检查仓库，更新回复。需要审核时，机器人在 `launchpad/issue-<编号>` 分支创建或更新 PR。
+2. 核对 PR 中的申请人、仓库、安装包和社群邀请。按提示检查许可原文及附加条款、下架记录或赞助凭证。确认后手动合并到 `main`，驳回则关闭 PR。机器人不会自动合并。
+3. `launches/**` 的改动进入 `main` 后，[Publish](./.github/workflows/publish.yml) 为新作品绑定或创建讨论帖，处理置顶，生成并校验 [launchpad.json](./launchpad.json)。有变化时推回 `main`，随后同步本仓库讨论帖的下架标签。检查 [Publish 运行记录](https://github.com/superMC5657/yezi-launchpad/actions/workflows/publish.yml) 和广场展示。
+4. Publish 每天北京时间 08:15 定时运行，也支持手动触发。这两种方式还会刷新最新版本、星数和讨论热度，更新[星数历史](./state/stars-history.json)。日常刷新不会自动下架作品。
 
-```bash
-npm run build
+作者自助上下架由机器人直接提交并触发 Publish。维护者还可以在本仓库的讨论帖上添加 `launchpad-delist` 下架，移除标签时会重新检查。需要复核时保持下架，请走恢复申请。[Discussion Label](./.github/workflows/discussion-label.yml) 会自行编译并校验这些改动。
+
+</details>
+
+<details>
+<summary>直接提 PR、本地检查与仓库初始化</summary>
+
+直接提 PR 请按[贡献指南](./CONTRIBUTING.md)修改 [launches/](./launches/) 中对应的作品文件。请勿手改生成的 `launchpad.json` 或星数历史。使用 Node.js 20 或更高版本，无需安装第三方依赖。提交前运行与 [Validate](./.github/workflows/validate.yml) 相同的检查。
+
+```sh
 npm run validate
 npm test
-
-# 本地预演一份 Issue 正文（不传 --pr-title 就不写 launches/）
-node scripts/issue-to-pr.mjs --body-file issue.md --kind submit --author alice --reply reply.md
 ```
 
-协议白名单与 `yezi-catalog` 同步。标准正文摘要来自 [SPDX license-list-data v3.29.0](https://github.com/spdx/license-list-data/tree/v3.29.0/text)，体检和单元测试均离线比对。维护者可在本地检出该版本后运行 `node scripts/generate-license-snapshot.mjs ../license-list-data --check`，验证全部正文、附加限制与冲突处理。更新快照时去掉 `--check`。
+需要在本地重新生成清单时运行 `npm run build`。初始化新仓库请参阅 [bootstrap-repo.sh](./scripts/bootstrap-repo.sh)，启用 Discussions、创建 `Launches` 分类，并允许 Actions 写入和创建 PR。默认令牌创建的 PR 不会触发 Validate，可配置 `LAUNCHPAD_BOT_TOKEN`。创建讨论帖仍使用内置令牌，以 `github-actions[bot]` 身份发帖。
 
-## 安全
-
-- Issue 正文只经环境变量/REST API 作为数据读取，工作流的 `run:` 中不直接插值任何 Issue 内容；
-- 机器人从不合并 PR，特殊协议由维护者核对原文并手动合并；
-- 体检请求不跟随重定向，GitHub 凭据只发给 GitHub API。每个协议文件限 64 KiB，目录和协议正文共用 15 秒的读取时间。超时、内容截断或权限错误会暂停体检，请修复后重试；
-- `validate.yml` 以只读权限运行，不接触任何 secret；
-- GraphQL 一律通过 `variables` 传参；
-- 赞助凭证字段只接受订单号或交易尾号，Issue 回复与 PR 正文都不会回显它。
+</details>
