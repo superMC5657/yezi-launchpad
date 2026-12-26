@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-25T16:15:00Z",
+  "generated_at": "2026-12-26T05:55:39Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
@@ -23,7 +23,7 @@
       "category": "dev",
       "category_name": "开发编程",
       "license": "MITNC-1.0",
-      "latest_version": "app-v4.0.30",
+      "latest_version": "app-v4.0.31",
       "platforms": [
         "windows",
         "macos",
@@ -41,7 +41,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4Asja2",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/18",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 0
+      "discussion_upvotes": 1
     },
     {
       "id": "xxf1113/toppeek",
@@ -76,7 +76,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4AsjWl",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/14",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 0
+      "discussion_upvotes": 1
     },
     {
       "id": "langeheris/open-realtimeasr-ui",
@@ -140,8 +140,8 @@
         "macos",
         "linux"
       ],
-      "stars": 5,
-      "stars_7d_delta": 0,
+      "stars": 6,
+      "stars_7d_delta": 1,
       "forks": 0,
       "launched_at": "2026-11-23T09:06:38Z",
       "maker_note_en": "jbgit is a terminal Git client inspired by the version control experience of IntelliJ IDEA and JetBrains IDEs.",
@@ -150,7 +150,7 @@
       "discussion_number": 3,
       "discussion_node_id": "D_kwDOV4ZaOs4AraNv",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/3",
-      "discussion_comments_count": 3,
+      "discussion_comments_count": 0,
       "discussion_upvotes": 2
     }
   ]
