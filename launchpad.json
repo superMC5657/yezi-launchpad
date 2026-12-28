@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-27T05:48:35Z",
+  "generated_at": "2026-12-28T06:40:10Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
@@ -62,7 +62,7 @@
       "category": "office",
       "category_name": "办公协同",
       "license": "MIT",
-      "latest_version": "v1.6.4",
+      "latest_version": "v1.6.5",
       "platforms": [
         "windows"
       ],
