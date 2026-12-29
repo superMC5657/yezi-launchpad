@@ -1,0 +1,33 @@
+{
+  "id": "xiamuceer-j/mumuainovel",
+  "name": "MuMuAINovel",
+  "owner": "xiamuceer-j",
+  "repo": "MuMuAINovel",
+  "forge": "github",
+  "forge_host": "github.com",
+  "icon": "https://github.com/xiamuceer-j/MuMuAINovel/raw/main/frontend/public/logo.svg",
+  "icon_bg": "",
+  "description": "一款基于 AI 的智能小说创作助手，帮助你轻松创作精彩故事",
+  "maker_note": "一款基于 AI 的智能小说创作助手，帮助你轻松创作精彩故事",
+  "maker": {
+    "login": "xiamuceer-j",
+    "avatar_url": "https://avatars.githubusercontent.com/u/188125299?v=4",
+    "html_url": "https://github.com/xiamuceer-j"
+  },
+  "category": "reading",
+  "category_name": "阅读学习",
+  "license": "GPL-3.0",
+  "latest_version": "v1.5.9",
+  "platforms": [
+    "windows"
+  ],
+  "stars": 3449,
+  "stars_7d_delta": 0,
+  "forks": 667,
+  "launched_at": "2026-12-29T07:16:50Z",
+  "qq_group_url": "https://qm.qq.com/q/eOj7FIPjY4",
+  "maker_note_en": "An AI-powered novel writing assistant that helps you craft compelling stories with ease.",
+  "latest_release_at": "2026-12-10T02:57:23Z",
+  "homepage": "https://mumuverse.space:1566/",
+  "submitted_by": "xiamuceer-j"
+}
