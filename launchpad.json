@@ -1,9 +1,44 @@
 {
   "version": 1,
-  "generated_at": "2027-01-01T08:42:58Z",
+  "generated_at": "2027-01-01T08:43:17Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
+    {
+      "id": "qgming/zlib-app",
+      "name": "芝士读书",
+      "owner": "qgming",
+      "repo": "zlib-app",
+      "forge": "github",
+      "forge_host": "github.com",
+      "icon": "https://raw.githubusercontent.com/qgming/zlib-app/6ff7196b047608fbd789b405b3c13c80d61b1533/app/artwork/zhishi.svg",
+      "icon_bg": "",
+      "description": "芝士就是力量-第三方Z-Library图书下载器",
+      "maker_note": "第三方zlibrary图书下载器",
+      "maker": {
+        "login": "qgming",
+        "avatar_url": "https://avatars.githubusercontent.com/u/37428056?v=4",
+        "html_url": "https://github.com/qgming"
+      },
+      "category": "reading",
+      "category_name": "阅读学习",
+      "license": "MIT",
+      "latest_version": "v1.5.5",
+      "platforms": [
+        "android"
+      ],
+      "stars": 66,
+      "stars_7d_delta": 0,
+      "forks": 2,
+      "launched_at": "2026-12-31T12:51:15Z",
+      "latest_release_at": "2026-12-24T10:37:28Z",
+      "discussion_repo": "superMC5657/yezi-launchpad",
+      "discussion_number": 25,
+      "discussion_node_id": "D_kwDOV4ZaOs4As1de",
+      "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/25",
+      "discussion_comments_count": 0,
+      "discussion_upvotes": 0
+    },
     {
       "id": "xiamuceer-j/mumuainovel",
       "name": "MuMuAINovel",
