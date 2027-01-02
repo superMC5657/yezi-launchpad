@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2027-01-01T08:43:17Z",
+  "generated_at": "2027-01-02T06:22:14Z",
   "discussions_repo": "superMC5657/yezi-launchpad",
   "pinned": [],
   "items": [
@@ -27,7 +27,7 @@
       "platforms": [
         "android"
       ],
-      "stars": 66,
+      "stars": 67,
       "stars_7d_delta": 0,
       "forks": 2,
       "launched_at": "2026-12-31T12:51:15Z",
@@ -37,7 +37,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4As1de",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/25",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 0
+      "discussion_upvotes": 1
     },
     {
       "id": "xiamuceer-j/mumuainovel",
@@ -62,9 +62,9 @@
       "platforms": [
         "windows"
       ],
-      "stars": 3449,
+      "stars": 3459,
       "stars_7d_delta": 0,
-      "forks": 667,
+      "forks": 670,
       "launched_at": "2026-12-29T07:16:50Z",
       "qq_group_url": "https://qm.qq.com/q/eOj7FIPjY4",
       "maker_note_en": "An AI-powered novel writing assistant that helps you craft compelling stories with ease.",
@@ -75,7 +75,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4As1dd",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/24",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 0
+      "discussion_upvotes": 1
     },
     {
       "id": "yekz/dsh-pocket-app",
@@ -114,7 +114,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4Asja2",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/18",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 1
+      "discussion_upvotes": 2
     },
     {
       "id": "xxf1113/toppeek",
@@ -149,7 +149,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4AsjWl",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/14",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 1
+      "discussion_upvotes": 2
     },
     {
       "id": "langeheris/open-realtimeasr-ui",
@@ -185,7 +185,7 @@
       "discussion_node_id": "D_kwDOV4ZaOs4Asieh",
       "discussion_url": "https://github.com/superMC5657/yezi-launchpad/discussions/12",
       "discussion_comments_count": 0,
-      "discussion_upvotes": 1
+      "discussion_upvotes": 2
     },
     {
       "id": "supermc5657/jbgit",
@@ -213,7 +213,7 @@
         "macos",
         "linux"
       ],
-      "stars": 7,
+      "stars": 8,
       "stars_7d_delta": 2,
       "forks": 0,
       "launched_at": "2026-11-23T09:06:38Z",
